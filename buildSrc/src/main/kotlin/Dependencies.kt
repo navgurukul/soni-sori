@@ -129,11 +129,23 @@ object GlideDependencies {
     const val glideSvg = "com.caverock:androidsvg:${Versions.glide_svg}"
 }
 
+object ComposeDependencies {
+    /** Matches Kotlin 1.9.22. */
+    const val compilerExtension = "1.5.8"
+    const val bom = "androidx.compose:compose-bom:2024.02.00"
+    const val foundation = "androidx.compose.foundation:foundation"
+    const val ui = "androidx.compose.ui:ui"
+    const val activity = "androidx.activity:activity-compose:1.8.2"
+}
+
 object TestDependencies {
     const val annotation = "androidx.annotation:annotation:1.1.0"
     const val espresso = "androidx.test.espresso:espresso-core:3.5.1"
     const val androidxJUnit = "androidx.test.ext:junit:1.1.5"
     const val jUnit = "junit:junit:4.13.2"
+    const val archCoreTesting = "androidx.arch.core:core-testing:2.2.0"
+    const val coroutinesTest = "org.jetbrains.kotlinx:kotlinx-coroutines-test:${Versions.coroutines}"
+    const val mockito = "org.mockito:mockito-core:5.11.0"
 }
 
 object MiscellaneousDependencies {

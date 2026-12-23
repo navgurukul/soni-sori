@@ -21,6 +21,12 @@
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 
 
+    <!-- Our other apps: courses that live in them open them directly. -->
+    <queries>
+        <package android:name="org.navgurukul.grammarpower" />
+        <package android:name="org.navgurukul.wordpower" />
+    </queries>
+
     <application
 
         android:name=".MerakiApp"
@@ -126,6 +132,10 @@
             android:screenOrientation="portrait"
             android:exported="true">
         </activity>
+        <activity
+            android:name=".ui.neugo.NeuGoHomeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <activity
         android:name=".ui.SplashActivity"
         android:exported="true"

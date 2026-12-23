@@ -20,7 +20,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.tasks.Task
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import org.merakilearn.MainActivity
+import org.merakilearn.ui.neugo.NeuGoHomeActivity
 import org.merakilearn.R
 import org.merakilearn.databinding.FragmentLoginBinding
 import org.navgurukul.learn.ui.common.toast
@@ -65,8 +65,14 @@ class LoginFragment : Fragment() {
         }
 
         mBinding.skipLogin.setOnClickListener {
-            MainActivity.launch(requireContext())
+            backToNeuGo()
         }
+    }
+
+    /** Signed in, or chose not to: go back to the NeuGo screen the learner came from. */
+    private fun backToNeuGo() {
+        NeuGoHomeActivity.launch(requireContext())
+        activity?.finish()
     }
 
     private fun showConfirmation() {
@@ -139,7 +145,7 @@ class LoginFragment : Fragment() {
         viewModel.initLoginServer(idToken).observe(this, Observer {
             toggleProgressBarVisibility(View.GONE)
             if (it != null) {
-                MainActivity.launch(requireContext())
+                backToNeuGo()
             } else
                 toast(getString(R.string.email_already_used))
         })

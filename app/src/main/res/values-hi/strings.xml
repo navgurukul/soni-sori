@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NeuGo Academy home -->
+    <string name="neugo_home_hello">नमस्ते!</string>
+    <string name="neugo_home_title">सीखना शुरू करने के लिए एक कोर्स चुनें।</string>
+    <string name="neugo_home_tab_home">होम</string>
+    <string name="neugo_tab_playground">प्लेग्राउंड</string>
+    <string name="neugo_tab_me">मैं</string>
+    <string name="neugo_back">पीछे</string>
+    <string name="neugo_course">कोर्स</string>
+    <string name="neugo_course_label">कोर्स · %1$d चैप्टर</string>
+    <string name="neugo_course_videos">कोर्स · वीडियो</string>
+    <string name="neugo_course_next">अगला: %1$s</string>
+    <string name="neugo_course_done">पूरा हुआ</string>
+    <string name="neugo_course_opens_app">%1$s ऐप खुलेगा</string>
+    <string name="neugo_coming">जल्द</string>
+    <string name="neugo_courses_new_title">NeuGo के कोर्स</string>
+    <string name="neugo_courses_new_note">नए कोर्स यहाँ जुड़ेंगे।</string>
+    <string name="neugo_chapters">चैप्टर</string>
+    <string name="neugo_done">हो गया</string>
+    <string name="neugo_start">शुरू करें</string>
+    <string name="neugo_continue">आगे बढ़ें</string>
+    <string name="neugo_progress_note">सबके लिए खुला है। आपकी प्रगति इसी फ़ोन में सेव होती है।</string>
+    <string name="neugo_page_of">%1$s · %3$d में से %2$d</string>
+    <string name="neugo_try_it">करके देखें</string>
+    <string name="neugo_run_code">कोड चलाएँ</string>
+    <string name="neugo_next">अगला</string>
+    <string name="neugo_finish_chapter">चैप्टर पूरा करें</string>
+    <string name="neugo_watch_video">वीडियो देखें</string>
+    <string name="neugo_quiz_label">सवाल</string>
+    <string name="neugo_quiz_right">बिल्कुल सही।</string>
+    <string name="neugo_quiz_wrong">यह सही नहीं है। सही जवाब पर निशान लगा है।</string>
+    <string name="neugo_play_note">कभी भी कोड लिखें या टाइपिंग का अभ्यास करें।</string>
+    <string name="neugo_play_python_label">लिखें · चलाएँ</string>
+    <string name="neugo_play_typing_label">रफ़्तार · सटीकता</string>
+    <string name="neugo_open">खोलें</string>
+    <string name="neugo_install">इंस्टॉल करें</string>
+    <string name="neugo_more_apps">और ऐप</string>
+    <string name="neugo_on_phone">इस फ़ोन में है</string>
+    <string name="neugo_not_on_phone">इस फ़ोन में नहीं है</string>
+    <string name="neugo_app_title">यह कोर्स %1$s ऐप में है</string>
+    <string name="neugo_app_note">इसके लेसन और वीडियो वहीं खुलते हैं।</string>
+    <string name="neugo_app_missing">यह ऐप इस फ़ोन में नहीं है</string>
+    <string name="neugo_app_missing_note">एक बार इंस्टॉल कर लें। उसके बाद यह कोर्स सीधे ऐप खोलेगा।</string>
+    <string name="neugo_app_install">Play Store से इंस्टॉल करें</string>
+    <string name="neugo_not_now">अभी नहीं</string>
+    <string name="neugo_me_optional">साइन इन करना ज़रूरी नहीं है। आप इसके बिना भी सीख सकते हैं।</string>
+    <string name="neugo_me_sign_in">Google से साइन इन करें</string>
+    <string name="neugo_me_signed_in">साइन इन हैं</string>
+    <string name="neugo_me_member_soon">NeuGo सदस्यों वाला हिस्सा यहाँ आएगा।</string>
+    <string name="neugo_me_sign_out">साइन आउट</string>
+</resources>

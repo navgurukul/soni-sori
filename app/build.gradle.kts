@@ -79,6 +79,11 @@ android {
         dataBinding = true
         viewBinding = true
         buildConfig = true
+        compose = true
+    }
+
+    composeOptions {
+        kotlinCompilerExtensionVersion = ComposeDependencies.compilerExtension
     }
 
     packagingOptions {
@@ -112,6 +117,8 @@ dependencies {
 
     //modules
     implementation(project(":learn"))
+    // The same player Meraki's lessons use, so a lesson's video plays on the page.
+    implementation(MiscellaneousDependencies.youtubePlayer)
 //    implementation(project(":chat"))
     implementation(project(":python"))
     implementation(project(":core"))
@@ -200,6 +207,12 @@ dependencies {
     implementation(AndroidxDependencies.multidex)
 
     //test
+    // Compose, for the NeuGo Academy screens
+    implementation(platform(ComposeDependencies.bom))
+    implementation(ComposeDependencies.foundation)
+    implementation(ComposeDependencies.ui)
+    implementation(ComposeDependencies.activity)
+
     testImplementation(TestDependencies.jUnit)
 
     //androidTest

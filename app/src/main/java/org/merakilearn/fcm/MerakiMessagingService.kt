@@ -20,7 +20,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import org.koin.core.error.NoBeanDefFoundException
 import org.koin.java.KoinJavaComponent.inject
-import org.merakilearn.MainActivity
+import org.merakilearn.ui.neugo.NeuGoHomeActivity
 import org.merakilearn.R
 import org.merakilearn.core.push.FCMServiceDelegate
 import timber.log.Timber
@@ -70,7 +70,8 @@ class MerakiMessagingService : FirebaseMessagingService() {
         imageUrl: Uri?
     ) {
 
-        val intent = Intent(this, MainActivity::class.java)
+        // Opens the NeuGo home, the same place the app opens to.
+        val intent = Intent(this, NeuGoHomeActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val pendingIntent = PendingIntent.getActivity(
             this, 0 /* Request code */, intent,

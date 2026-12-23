@@ -18,7 +18,7 @@ import org.merakilearn.R
 import org.merakilearn.databinding.SplashActivityAppBinding
 import org.merakilearn.theme.isChristmas
 import org.merakilearn.theme.isNewYear
-import org.merakilearn.ui.onboarding.OnBoardingActivity
+import org.merakilearn.ui.neugo.NeuGoHomeActivity
 import timber.log.Timber
 import org.navgurukul.commonui.platform.setupEdgeToEdge
 
@@ -40,7 +40,8 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun navigateToNextScreen() {
-        val intent = Intent(this, OnBoardingActivity::class.java)
+        // NeuGo Academy opens straight into learning; sign-in is offered from the home screen.
+        val intent = Intent(this, NeuGoHomeActivity::class.java)
         startActivity(intent)
         finish()
     }
