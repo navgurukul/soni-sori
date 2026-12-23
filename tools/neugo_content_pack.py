@@ -59,15 +59,22 @@ def linked(v):
 
     v = re.sub(r"<a\b[^>]*?href\s*=\s*([\"'])(.*?)\1[^>]*>(.*?)</a>", mark, v or "", flags=re.I | re.S)
     v = prose(v)
-    links, out, i = [], "", 0
+    links, out, i, after = [], "", 0, False
     for ch in v:
         if ch == "\x01":
+            # Sansaar's copy lost the spaces around links too ("about thecaseshere").
+            if out[-1:].isalnum():
+                out += " "
             start = len(out)
         elif ch == "\x02":
             if len(out) > start and hrefs[i].startswith("http"):
                 links.append({"s": start, "e": len(out), "url": hrefs[i]})
             i += 1
+            after = True
         else:
+            if after and ch.isalnum():
+                out += " "
+            after = False
             out += ch
     return out, links
 

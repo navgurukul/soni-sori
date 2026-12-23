@@ -168,6 +168,20 @@
     <string name="neugo_me_optional">Signing in is optional. You can learn without it.</string>
     <string name="neugo_me_sign_in">Sign in with Google</string>
     <string name="neugo_me_signed_in">Signed in as</string>
-    <string name="neugo_me_member_soon">The NeuGo member part is coming here.</string>
     <string name="neugo_me_sign_out">Sign out</string>
+    <string name="neugo_tab_member">NeuGo</string>
+    <string name="neugo_member_note">For NeuGo members. These parts are being built.</string>
+    <string name="neugo_member_level">Level and path</string>
+    <string name="neugo_member_level_note">Your level and the path you are on.</string>
+    <string name="neugo_member_attendance">Attendance</string>
+    <string name="neugo_member_attendance_note">The days you came, and your streak.</string>
+    <string name="neugo_member_challenges">Challenges</string>
+    <string name="neugo_member_challenges_note">Submit your work and read your mentor\'s feedback.</string>
+    <string name="neugo_member_pass">Check-in pass</string>
+    <string name="neugo_member_pass_note">Your QR code for the centre desk.</string>
+    <string name="neugo_member_centre">My centre</string>
+    <string name="neugo_member_centre_note">Your centre and its timings.</string>
+    <string name="neugo_rate_title">Is NeuGo Academy helping you?</string>
+    <string name="neugo_rate_note">A rating on Play helps other learners find it.</string>
+    <string name="neugo_rate_yes">Rate on Play</string>
 </resources>

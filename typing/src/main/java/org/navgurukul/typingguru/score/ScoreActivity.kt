@@ -47,6 +47,11 @@ class ScoreActivity : AppCompatActivity() {
 
         setSupportActionBar(binding.toolbar)
 
+        // The score screen shows once a round is typed to the end. Only lessons count, not free practice.
+        if (savedInstanceState == null && scoreActivityArgs.mode is org.merakilearn.core.navigator.Mode.Course) {
+            org.merakilearn.core.events.NeuGoEvents.log(org.merakilearn.core.events.NeuGoEvents.TYPING_LESSON_COMPLETE)
+        }
+
         viewModel.viewState.observe(this, Observer {
             binding.apply {
                 txtAccuracy.text = it.accuracy

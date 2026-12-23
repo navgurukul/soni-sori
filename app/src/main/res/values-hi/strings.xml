@@ -47,6 +47,20 @@
     <string name="neugo_me_optional">साइन इन करना ज़रूरी नहीं है। आप इसके बिना भी सीख सकते हैं।</string>
     <string name="neugo_me_sign_in">Google से साइन इन करें</string>
     <string name="neugo_me_signed_in">साइन इन हैं</string>
-    <string name="neugo_me_member_soon">NeuGo सदस्यों वाला हिस्सा यहाँ आएगा।</string>
     <string name="neugo_me_sign_out">साइन आउट</string>
+    <string name="neugo_tab_member">NeuGo</string>
+    <string name="neugo_member_note">NeuGo सदस्यों के लिए। ये हिस्से अभी बन रहे हैं।</string>
+    <string name="neugo_member_level">लेवल और रास्ता</string>
+    <string name="neugo_member_level_note">आपका लेवल और आप किस रास्ते पर हैं।</string>
+    <string name="neugo_member_attendance">हाज़िरी</string>
+    <string name="neugo_member_attendance_note">आप किन दिनों आए, और लगातार कितने दिन।</string>
+    <string name="neugo_member_challenges">चैलेंज</string>
+    <string name="neugo_member_challenges_note">अपना काम जमा करें और मेंटर की राय पढ़ें।</string>
+    <string name="neugo_member_pass">चेक-इन पास</string>
+    <string name="neugo_member_pass_note">सेंटर की डेस्क के लिए आपका QR कोड।</string>
+    <string name="neugo_member_centre">मेरा सेंटर</string>
+    <string name="neugo_member_centre_note">आपका सेंटर और उसका समय।</string>
+    <string name="neugo_rate_title">क्या NeuGo Academy आपके काम आ रहा है?</string>
+    <string name="neugo_rate_note">Play पर रेटिंग देने से और सीखने वालों को यह ऐप मिलता है।</string>
+    <string name="neugo_rate_yes">Play पर रेटिंग दें</string>
 </resources>

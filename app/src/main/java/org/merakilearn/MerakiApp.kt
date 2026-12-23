@@ -22,6 +22,10 @@ import org.navgurukul.commonui.di.commonUIModules
 import org.navgurukul.learn.di.learnModules
 import org.navgurukul.playground.di.playgroundModules
 import timber.log.Timber
+import android.os.Bundle
+import com.google.firebase.analytics.ktx.analytics
+import com.google.firebase.ktx.Firebase
+import org.merakilearn.core.events.NeuGoEvents
 
 class MerakiApp : Application() {
 
@@ -51,6 +55,11 @@ class MerakiApp : Application() {
             FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(false)
         }else { // release or any other variant
             FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(true)
+        }
+
+        // Anonymous NeuGo events go to Firebase Analytics; see NeuGoEvents for what may be sent.
+        NeuGoEvents.sink = { name, facts ->
+            Firebase.analytics.logEvent(name, Bundle().apply { facts.forEach { (k, v) -> putString(k, v) } })
         }
 
         val config: Config by inject()

@@ -64,6 +64,10 @@ import org.merakilearn.neugo.ContentStore
 import org.merakilearn.neugo.Course
 import org.merakilearn.neugo.Progress
 import org.merakilearn.neugo.ProgressStore
+import org.merakilearn.neugo.RateRule
+import org.merakilearn.neugo.RateStore
+import org.merakilearn.core.events.NeuGoEvents
+import androidx.compose.runtime.LaunchedEffect
 import org.merakilearn.ui.onboarding.OnBoardingActivity
 
 /**
@@ -77,6 +81,10 @@ class NeuGoHomeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            NeuGoEvents.log(NeuGoEvents.APP_OPEN)
+            RateStore(this).update(RateRule::opened)
+        }
         val actions = Actions(
             python = { code -> navigator.openPlayground(this, code = code, isFromCourse = code != null) },
             typing = { keys, id ->
@@ -90,6 +98,7 @@ class NeuGoHomeActivity : AppCompatActivity() {
             install = { pkg -> view("market://details?id=$pkg", "https://play.google.com/store/apps/details?id=$pkg") },
             video = { id -> view("vnd.youtube:$id", "https://www.youtube.com/watch?v=$id") },
             link = { url -> view(url) },
+            rate = { view("market://details?id=$packageName", "https://play.google.com/store/apps/details?id=$packageName") },
         )
         setContent { NeuGoTheme { NeuGoApp(actions) } }
     }
@@ -141,6 +150,8 @@ class Actions(
     val video: (youtubeId: String) -> Unit,
     /** Opens a link from a lesson in the browser. */
     val link: (url: String) -> Unit,
+    /** Opens this app's page on Play, to rate it. */
+    val rate: () -> Unit,
 )
 
 /**
@@ -154,6 +165,9 @@ fun NeuGoApp(actions: Actions) {
     val store = remember { ProgressStore(context) }
     var progress by remember { mutableStateOf(store.read()) }
     var stack by rememberSaveable { mutableStateOf("home") }
+    val rateStore = remember { RateStore(context) }
+    var rate by remember { mutableStateOf(rateStore.read()) }
+    val signedIn = actions.userName() != null
 
     val routes = stack.split("|")
     val here = routes.last().split("/")
@@ -178,6 +192,8 @@ fun NeuGoApp(actions: Actions) {
         when (here[0]) {
             "play" -> PlaygroundTab(content, actions, onOpen = { open(it) })
             "me" -> MeTab(actions)
+            // Signing out while here leaves nothing to show, so it falls back to Me.
+            "neugo" -> if (signedIn) NeuGoTab() else MeTab(actions)
             "course" -> content.course(here[1])?.let { course ->
                 CourseScreen(course, progress, onBack = { back() }) { chapter -> go("page/${course.id}/${chapter.id}/${progress.resumeIndex(chapter)}") }
             }
@@ -188,17 +204,33 @@ fun NeuGoApp(actions: Actions) {
                 if (course != null && chapter != null) {
                     PageScreen(
                         course, chapter, index, actions, onBack = { back() },
-                        onDone = { page -> progress = store.markDone(page.id) },
+                        done = progress.isDone(chapter.pages[index]),
+                        onDone = { page ->
+                            if (!page.isQuiz && !progress.isDone(page)) NeuGoEvents.log(NeuGoEvents.LESSON_COMPLETE, course.id, chapter.id)
+                            progress = store.markDone(page.id)
+                        },
                         onPrev = { swap("page/${course.id}/${chapter.id}/${index - 1}") },
                         onNext = { if (index + 1 < chapter.pages.size) swap("page/${course.id}/${chapter.id}/${index + 1}") else back() },
                     )
                 }
             }
             "app" -> content.course(here[1])?.let { AppCourseScreen(it, actions, onBack = { back() }) }
-            else -> HomeTab(content, progress, onMe = { stack = "me" }, onOpen = { open(it) })
+            else -> HomeTab(
+                content, progress, onMe = { stack = "me" }, onOpen = { open(it) },
+                showRate = RateRule.shouldShow(rate, progress.done.size),
+                onRate = {
+                    NeuGoEvents.log(NeuGoEvents.RATE_CARD_TAPPED)
+                    rate = rateStore.update(RateRule::rated)
+                    actions.rate()
+                },
+                onRateLater = { rate = rateStore.update(RateRule::dismissed) },
+            )
         }
-        if (here[0] == "home" || here[0] == "play" || here[0] == "me") {
-            TabBar(Modifier.align(Alignment.BottomCenter), here[0], onHome = { stack = "home" }, onPlay = { stack = "play" }, onMe = { stack = "me" })
+        if (here[0] == "home" || here[0] == "play" || here[0] == "me" || here[0] == "neugo") {
+            TabBar(
+                Modifier.align(Alignment.BottomCenter), here[0], member = signedIn,
+                onHome = { stack = "home" }, onPlay = { stack = "play" }, onMember = { stack = "neugo" }, onMe = { stack = "me" },
+            )
         }
         }
     }
@@ -206,7 +238,10 @@ fun NeuGoApp(actions: Actions) {
 
 /** Home: the list of courses, every card the same size. */
 @Composable
-private fun HomeTab(pack: ContentPack, progress: Progress, onMe: () -> Unit, onOpen: (Course) -> Unit) {
+private fun HomeTab(
+    pack: ContentPack, progress: Progress, onMe: () -> Unit, onOpen: (Course) -> Unit,
+    showRate: Boolean, onRate: () -> Unit, onRateLater: () -> Unit,
+) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = Dims.gutter, end = Dims.gutter, top = 20.dp, bottom = 110.dp),
@@ -222,6 +257,25 @@ private fun HomeTab(pack: ContentPack, progress: Progress, onMe: () -> Unit, onO
         }
         pack.courses.forEachIndexed { i, course -> CourseCard(course, i, progress) { onOpen(course) } }
         ComingCard()
+        if (showRate) RateCard(onRate, onRateLater)
+    }
+}
+
+/**
+ * A small card at the foot of Home, never a pop-up and never in the middle of a lesson.
+ * RateRule decides when it shows.
+ */
+@Composable
+private fun RateCard(onRate: () -> Unit, onLater: () -> Unit) {
+    // Counted once each time the card comes on screen.
+    LaunchedEffect(Unit) { NeuGoEvents.log(NeuGoEvents.RATE_CARD_SHOWN) }
+    Card(Modifier.fillMaxWidth().testTag("rate_card"), gap = 4.dp) {
+        Txt(stringResource(R.string.neugo_rate_title), display(20.sp, lineHeight = 25.sp))
+        Note(stringResource(R.string.neugo_rate_note), size = 15f)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Pill(stringResource(R.string.neugo_rate_yes), Modifier.testTag("rate_yes").press(onClick = onRate))
+            TextLink(stringResource(R.string.neugo_not_now), Modifier.testTag("rate_later"), onClick = onLater)
+        }
     }
 }
 
@@ -287,22 +341,29 @@ private fun ComingCard() {
 
 /** The floating tab bar. The tab we are on shows its name. */
 @Composable
-private fun TabBar(modifier: Modifier, here: String, onHome: () -> Unit, onPlay: () -> Unit, onMe: () -> Unit) {
+private fun TabBar(
+    modifier: Modifier, here: String, member: Boolean,
+    onHome: () -> Unit, onPlay: () -> Unit, onMember: () -> Unit, onMe: () -> Unit,
+) {
     Row(
         modifier.padding(start = Dims.gutter, end = Dims.gutter, bottom = 18.dp).fillMaxWidth()
             .shadow(10.dp, CircleShape).clip(CircleShape).background(NeuGo.white).border(1.5.dp, NeuGo.line, CircleShape).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Tab(R.drawable.ic_neugo_home, stringResource(R.string.neugo_home_tab_home), "tab_home", here == "home", onHome)
-        Tab(R.drawable.ic_neugo_code, stringResource(R.string.neugo_tab_playground), "tab_playground", here == "play", onPlay)
-        Tab(R.drawable.ic_neugo_user, stringResource(R.string.neugo_tab_me), "tab_me", here == "me", onMe)
+        // With four tabs the open one needs more of the bar for its name to fit.
+        val wide = if (member) 2.2f else 1.7f
+        Tab(R.drawable.ic_neugo_home, stringResource(R.string.neugo_home_tab_home), "tab_home", here == "home", wide, onHome)
+        Tab(R.drawable.ic_neugo_code, stringResource(R.string.neugo_tab_playground), "tab_playground", here == "play", wide, onPlay)
+        // The NeuGo tab is for signed-in people only (PRD 6.4).
+        if (member) Tab(R.drawable.ic_neugo_spark, stringResource(R.string.neugo_tab_member), "tab_member", here == "neugo", wide, onMember)
+        Tab(R.drawable.ic_neugo_user, stringResource(R.string.neugo_tab_me), "tab_me", here == "me", wide, onMe)
     }
 }
 
 @Composable
-private fun RowScope.Tab(icon: Int, label: String, tag: String, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.Tab(icon: Int, label: String, tag: String, selected: Boolean, wide: Float, onClick: () -> Unit) {
     Row(
-        Modifier.weight(if (selected) 1.7f else 1f).height(52.dp).testTag(tag).semantics { contentDescription = label }.press(onClick = onClick)
+        Modifier.weight(if (selected) wide else 1f).height(52.dp).testTag(tag).semantics { contentDescription = label }.press(onClick = onClick)
             .clip(CircleShape).background(if (selected) NeuGo.brand else Color.Transparent),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {

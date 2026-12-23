@@ -116,7 +116,7 @@ private fun ChapterRow(number: Int, chapter: Chapter, done: Boolean, now: Boolea
 /** One page of a chapter: a lesson to read, or a quiz question. */
 @Composable
 fun PageScreen(
-    course: Course, chapter: Chapter, index: Int, actions: Actions,
+    course: Course, chapter: Chapter, index: Int, actions: Actions, done: Boolean,
     onBack: () -> Unit, onDone: (Page) -> Unit, onPrev: () -> Unit, onNext: () -> Unit,
 ) {
     val page = chapter.pages[index]
@@ -146,12 +146,12 @@ fun PageScreen(
         }
       }
         // Meraki's bar: a line across the screen, Back at the left edge and Next at the right.
-        // A question shows Next once it is answered.
+        // A question shows Next once it is answered, now or on an earlier visit.
         Box(Modifier.fillMaxWidth().height(1.dp).background(NeuGo.line))
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (index > 0) StepButton(stringResource(R.string.neugo_back), "prev", R.drawable.ic_neugo_back, NeuGo.muted, iconFirst = true, onClick = onPrev)
             Spacer(Modifier.weight(1f))
-            if (!page.isQuiz || picked != null) StepButton(nextText, "next", R.drawable.ic_neugo_next, NeuGo.brand, iconFirst = false) {
+            if (!page.isQuiz || picked != null || done) StepButton(nextText, "next", R.drawable.ic_neugo_next, NeuGo.brand, iconFirst = false) {
                 onDone(page)
                 onNext()
             }
@@ -400,27 +400,42 @@ fun PlaygroundTab(pack: ContentPack, actions: Actions, onOpen: (Course) -> Unit)
             PlayTile("Python", stringResource(R.string.neugo_play_python_label), R.drawable.ic_neugo_code, NeuGo.brand, NeuGo.brandDeep, "play_python", Modifier.weight(1f)) { actions.python(null) }
             PlayTile("Typing", stringResource(R.string.neugo_play_typing_label), R.drawable.ic_neugo_keys, NeuGo.purple, NeuGo.purpleDeep, "play_typing", Modifier.weight(1f)) { actions.typing(null, null) }
         }
+        Txt(stringResource(R.string.neugo_more_apps), display(20.sp))
         val apps = pack.courses.filter { it.opensApp }
-        if (apps.isNotEmpty()) Txt(stringResource(R.string.neugo_more_apps), display(20.sp))
         apps.forEachIndexed { i, app ->
-            val installed = app.appPackage?.let(actions.isInstalled) == true
-            val shape = RoundedCornerShape(22.dp)
-            Row(
-                Modifier.fillMaxWidth().testTag("app_${app.id}").press { onOpen(app) }.clip(shape).background(NeuGo.white)
-                    .border(1.5.dp, NeuGo.line, shape).padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (i % 2 == 0) NeuGo.blush else NeuGo.purpleWash), contentAlignment = Alignment.Center) {
-                    Icon(R.drawable.ic_neugo_book, if (i % 2 == 0) NeuGo.brandDeep else NeuGo.purple, 22.dp)
-                }
-                Column(Modifier.weight(1f)) {
-                    Txt(app.name, display(18.sp, lineHeight = 22.sp))
-                    Note(stringResource(if (installed) R.string.neugo_on_phone else R.string.neugo_not_on_phone), size = 14f)
-                }
-                if (installed) Pill(stringResource(R.string.neugo_open))
-                else Pill(stringResource(R.string.neugo_install), Modifier.border(1.5.dp, NeuGo.brand, CircleShape), bg = NeuGo.white, fg = NeuGo.brandDeep)
-            }
+            AppRow(app.id, app.name, app.appPackage?.let(actions.isInstalled) == true, i) { onOpen(app) }
         }
+        // Our other apps that are not courses here (PRD 6.5).
+        otherApps.forEachIndexed { i, (name, pkg) ->
+            val installed = actions.isInstalled(pkg)
+            AppRow(pkg.substringAfterLast('.'), name, installed, apps.size + i) { if (installed) actions.openApp(pkg) else actions.install(pkg) }
+        }
+    }
+}
+
+/** Name on Play, and the app's id there. */
+private val otherApps = listOf(
+    "Ella" to "org.navgurukul.ellatutor",
+    "Kagaz" to "org.navgurukul.kagaz",
+)
+
+@Composable
+private fun AppRow(id: String, name: String, installed: Boolean, index: Int, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier.fillMaxWidth().testTag("app_$id").press(onClick = onClick).clip(shape).background(NeuGo.white)
+            .border(1.5.dp, NeuGo.line, shape).padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (index % 2 == 0) NeuGo.blush else NeuGo.purpleWash), contentAlignment = Alignment.Center) {
+            Icon(R.drawable.ic_neugo_book, if (index % 2 == 0) NeuGo.brandDeep else NeuGo.purple, 22.dp)
+        }
+        Column(Modifier.weight(1f)) {
+            Txt(name, display(18.sp, lineHeight = 22.sp))
+            Note(stringResource(if (installed) R.string.neugo_on_phone else R.string.neugo_not_on_phone), size = 14f)
+        }
+        if (installed) Pill(stringResource(R.string.neugo_open))
+        else Pill(stringResource(R.string.neugo_install), Modifier.border(1.5.dp, NeuGo.brand, CircleShape), bg = NeuGo.white, fg = NeuGo.brandDeep)
     }
 }
 
@@ -442,7 +457,7 @@ private fun PlayTile(name: String, label: String, icon: Int, bg: Color, lip: Col
 
 /**
  * Me: signing in is optional, so this only says who is signed in and lets them sign in or out.
- * The NeuGo member part (referral link, batch) is not built yet.
+ * The NeuGo member part has its own tab (NeuGoMemberScreens.kt); referral links and batches are not built yet.
  */
 @Composable
 fun MeTab(actions: Actions) {
@@ -461,7 +476,6 @@ fun MeTab(actions: Actions) {
                 Label(stringResource(R.string.neugo_me_signed_in))
                 Txt(name, display(22.sp))
             }
-            Note(stringResource(R.string.neugo_me_member_soon))
             TextLink(stringResource(R.string.neugo_me_sign_out), Modifier.testTag("me_sign_out")) { actions.signOut() }
         }
     }
