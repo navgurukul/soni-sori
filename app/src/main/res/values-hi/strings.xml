@@ -63,4 +63,7 @@
     <string name="neugo_rate_title">क्या NeuGo Academy आपके काम आ रहा है?</string>
     <string name="neugo_rate_note">Play पर रेटिंग देने से और सीखने वालों को यह ऐप मिलता है।</string>
     <string name="neugo_rate_yes">Play पर रेटिंग दें</string>
+    <string name="neugo_rename_title">Meraki अब NeuGo Academy है</string>
+    <string name="neugo_rename_note">नया नाम और नया रूप। Python और Typing यहीं हैं, और आप बिना साइन इन किए सीख सकते हैं।</string>
+    <string name="neugo_rename_ok">ठीक है</string>
 </resources>

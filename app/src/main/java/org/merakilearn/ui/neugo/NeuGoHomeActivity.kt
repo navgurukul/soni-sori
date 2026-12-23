@@ -65,6 +65,7 @@ import org.merakilearn.neugo.Course
 import org.merakilearn.neugo.Progress
 import org.merakilearn.neugo.ProgressStore
 import org.merakilearn.neugo.RateRule
+import org.merakilearn.neugo.RenameNoteStore
 import org.merakilearn.neugo.RateStore
 import org.merakilearn.core.events.NeuGoEvents
 import androidx.compose.runtime.LaunchedEffect
@@ -168,6 +169,8 @@ fun NeuGoApp(actions: Actions) {
     val rateStore = remember { RateStore(context) }
     var rate by remember { mutableStateOf(rateStore.read()) }
     val signedIn = actions.userName() != null
+    val renameStore = remember { RenameNoteStore(context) }
+    var showRename by remember { mutableStateOf(renameStore.shouldShow()) }
 
     val routes = stack.split("|")
     val here = routes.last().split("/")
@@ -224,6 +227,11 @@ fun NeuGoApp(actions: Actions) {
                     actions.rate()
                 },
                 onRateLater = { rate = rateStore.update(RateRule::dismissed) },
+                showRename = showRename,
+                onRenameSeen = {
+                    renameStore.dismiss()
+                    showRename = false
+                },
             )
         }
         if (here[0] == "home" || here[0] == "play" || here[0] == "me" || here[0] == "neugo") {
@@ -241,6 +249,7 @@ fun NeuGoApp(actions: Actions) {
 private fun HomeTab(
     pack: ContentPack, progress: Progress, onMe: () -> Unit, onOpen: (Course) -> Unit,
     showRate: Boolean, onRate: () -> Unit, onRateLater: () -> Unit,
+    showRename: Boolean, onRenameSeen: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -255,9 +264,20 @@ private fun HomeTab(
             Title(stringResource(R.string.neugo_home_hello), size = 32)
             Note(stringResource(R.string.neugo_home_title), size = 16f)
         }
+        if (showRename) RenameCard(onRenameSeen)
         pack.courses.forEachIndexed { i, course -> CourseCard(course, i, progress) { onOpen(course) } }
         ComingCard()
         if (showRate) RateCard(onRate, onRateLater)
+    }
+}
+
+/** Shown once to people who had Meraki, until they close it. RenameNote decides who that is. */
+@Composable
+private fun RenameCard(onSeen: () -> Unit) {
+    Card(Modifier.fillMaxWidth().testTag("rename_card"), color = NeuGo.purpleWash, gap = 4.dp) {
+        Txt(stringResource(R.string.neugo_rename_title), display(20.sp, lineHeight = 25.sp), color = NeuGo.purpleDeep)
+        Note(stringResource(R.string.neugo_rename_note), color = NeuGo.ink, size = 15f)
+        Pill(stringResource(R.string.neugo_rename_ok), Modifier.padding(top = 6.dp).testTag("rename_ok").press(onClick = onSeen), bg = NeuGo.purple)
     }
 }
 

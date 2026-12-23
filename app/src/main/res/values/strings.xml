@@ -184,4 +184,7 @@
     <string name="neugo_rate_title">Is NeuGo Academy helping you?</string>
     <string name="neugo_rate_note">A rating on Play helps other learners find it.</string>
     <string name="neugo_rate_yes">Rate on Play</string>
+    <string name="neugo_rename_title">Meraki is now NeuGo Academy</string>
+    <string name="neugo_rename_note">New name and new look. Python and Typing are still here, and you can learn without signing in.</string>
+    <string name="neugo_rename_ok">OK</string>
 </resources>

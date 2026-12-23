@@ -50,12 +50,16 @@ fun Txt(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Co
 
 /** A small tracked-out label, upper case, as Ella's "TODAY'S PRACTICE" is. */
 @Composable
-fun Label(text: String, modifier: Modifier = Modifier, color: Color = NeuGo.muted) =
+fun Label(text: String, modifier: Modifier = Modifier, color: Color = NeuGo.muted) {
+    // Hindi has no capitals, and its letters are too small to read at the size the English label uses.
+    val latin = text.none { it in '\u0900'..'\u097F' }
     Txt(
         text.uppercase(),
-        TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
+        if (latin) TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+        else sans(13.sp, FontWeight.Bold),
         modifier, color = color,
     )
+}
 
 /** A screen's title, Baloo 2. */
 @Composable
