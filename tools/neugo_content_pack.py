@@ -8,6 +8,9 @@ new NeuGo backend will serve later, so the app's reader does not change when the
 Ids are stable: a chapter is "c<Sansaar course id>", a page is "s<Sansaar slug id>".
 Learners' saved progress uses these ids, so never renumber them.
 
+Courses already in content.json that are not listed in COURSES below (the NeuGo courses) are
+kept untouched, so running this again does not remove them.
+
 Usage: python3 tools/neugo_content_pack.py <folder with course-*.json>
 """
 import html
@@ -186,11 +189,22 @@ def main(src, dst):
             pages = [lesson(e, c["try"]) if e["content_type"] == "exercise" else quiz(e) for e in d["course_content"]]
             out["chapters"].append({"id": "c%d" % cid, "name": chapter_name(d["name"]), "pages": pages})
         courses.append(out)
+    # Courses in the file that this tool does not build (the NeuGo courses, added by hand with
+    # their translations) are kept as they are, after the ones built here.
+    version = 1
+    if os.path.exists(dst):
+        old = json.load(open(dst))
+        version = old.get("version", 1)
+        built = {c["id"] for c in courses}
+        kept = [c for c in old.get("courses", []) if c["id"] not in built]
+        courses += kept
+        for c in kept:
+            print("kept as it is:", c["id"])
     ids = [p["id"] for c in courses for ch in c.get("chapters", []) for p in ch["pages"]]
     if len(ids) != len(set(ids)):
         raise SystemExit("page ids repeat")
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    json.dump({"version": 1, "courses": courses}, open(dst, "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({"version": version, "courses": courses}, open(dst, "w"), ensure_ascii=False, separators=(",", ":"))
     for c in courses:
         chs = c.get("chapters", [])
         print(c["id"], len(chs), "chapters", sum(len(ch["pages"]) for ch in chs), "pages")
