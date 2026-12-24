@@ -34,6 +34,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +60,7 @@ import org.merakilearn.neugo.Block
 import org.merakilearn.neugo.Chapter
 import org.merakilearn.neugo.ContentPack
 import org.merakilearn.neugo.Course
+import org.merakilearn.neugo.CourseLang
 import org.merakilearn.neugo.Page
 import org.merakilearn.neugo.Progress
 
@@ -67,13 +70,18 @@ private val GreenDeep = Color(0xFF2E7D32)
 
 /** A course: its chapters, which are done, and the one to go on with. */
 @Composable
-fun CourseScreen(course: Course, progress: Progress, onBack: () -> Unit, onChapter: (Chapter) -> Unit) {
+fun CourseScreen(
+    course: Course, progress: Progress, lang: CourseLang, onLang: (CourseLang) -> Unit,
+    onBack: () -> Unit, onChapter: (Chapter) -> Unit,
+) {
     val next = progress.nextChapter(course)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Dims.gutter, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         TopBar(course.name, stringResource(R.string.neugo_back), onBack)
+        LangSwitch(course.langs(), lang, onLang)
+        if (course.isPartial(lang)) Note(stringResource(R.string.neugo_lang_partial, lang.label), size = 14f)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ProgressBar(progress.percent(course) / 100f, Modifier.weight(1f))
             Txt("${progress.percent(course)}%", sans(14.sp, FontWeight.Bold))
@@ -113,10 +121,33 @@ private fun ChapterRow(number: Int, chapter: Chapter, done: Boolean, now: Boolea
     }
 }
 
+/**
+ * The languages this can be read in, side by side. With only one there is nothing to choose, so nothing
+ * shows. When the chosen language is not one of them the text is in English, so English is marked.
+ */
+@Composable
+private fun LangSwitch(langs: List<CourseLang>, chosen: CourseLang, onPick: (CourseLang) -> Unit) {
+    if (langs.size < 2) return
+    val here = if (chosen in langs) chosen else CourseLang.ENGLISH
+    Row(
+        Modifier.fillMaxWidth().clip(CircleShape).background(NeuGo.white).border(1.5.dp, NeuGo.line, CircleShape).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        langs.forEach { lang ->
+            val on = lang == here
+            Box(
+                Modifier.weight(1f).heightIn(min = 44.dp).testTag("lang_${lang.id}").semantics { selected = on }.press { onPick(lang) }
+                    .clip(CircleShape).background(if (on) NeuGo.purple else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) { Txt(lang.label, sans(15.sp, FontWeight.Bold), color = if (on) NeuGo.white else NeuGo.ink) }
+        }
+    }
+}
+
 /** One page of a chapter: a lesson to read, or a quiz question. */
 @Composable
 fun PageScreen(
-    course: Course, chapter: Chapter, index: Int, actions: Actions, done: Boolean,
+    course: Course, chapter: Chapter, index: Int, actions: Actions, lang: CourseLang, onLang: (CourseLang) -> Unit, done: Boolean,
     onBack: () -> Unit, onDone: (Page) -> Unit, onPrev: () -> Unit, onNext: () -> Unit,
 ) {
     val page = chapter.pages[index]
@@ -131,6 +162,7 @@ fun PageScreen(
             TopBar(chapter.name, stringResource(R.string.neugo_back), onBack)
             ProgressBar((index + 1f) / chapter.pages.size)
             Note(stringResource(R.string.neugo_page_of, course.name, index + 1, chapter.pages.size), color = NeuGo.muted, size = 14f)
+            LangSwitch(course.langs(chapter.id), lang, onLang)
         }
         // key: a new page starts scrolled to its top
         key(page.id) {

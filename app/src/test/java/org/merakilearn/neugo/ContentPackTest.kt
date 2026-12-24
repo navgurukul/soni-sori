@@ -1,6 +1,7 @@
 package org.merakilearn.neugo
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -68,5 +69,48 @@ class ContentPackTest {
         val linked = blocks.filter { it.links.isNotEmpty() }
         assertTrue(linked.isNotEmpty())
         linked.forEach { b -> b.links.forEach { assertTrue(b.v, it.s < it.e && it.e <= b.v!!.length && it.url.startsWith("http")) } }
+    }
+
+    @Test
+    fun `NeuGo's nineteen modules are there, in order, with their pictures in the app`() {
+        val neugo = pack.course("neugo")!!
+        assertEquals(19, neugo.chapters.size)
+        assertEquals("welcome", neugo.chapters.first().id)
+        assertEquals("ai-tools", neugo.chapters.last().id)
+        val assets = listOf("src/main/assets/", "app/src/main/assets/").map(::File).first { it.exists() }
+        CourseLang.entries.flatMap { neugo.inLang(it).chapters }.forEach { chapter ->
+            val pictures = chapter.pages.flatMap { it.blocks }.filter { it.t == "img" }
+            assertTrue(chapter.id, pictures.isNotEmpty())
+            pictures.forEach { assertTrue(it.url, File(assets, it.url!!.removePrefix("file:///android_asset/")).exists()) }
+        }
+    }
+
+    @Test
+    fun `links in the NeuGo modules sit inside their paragraph`() {
+        val linked = CourseLang.entries.flatMap { pack.course("neugo")!!.inLang(it).pages }.flatMap { it.blocks }.filter { it.links.isNotEmpty() }
+        assertTrue(linked.isNotEmpty())
+        linked.forEach { b -> b.links.forEach { assertTrue(b.v, it.s < it.e && it.e <= b.v!!.length && it.url.startsWith("http")) } }
+    }
+
+    @Test
+    fun `a page keeps its id in every language, so progress survives a change of language`() {
+        val neugo = pack.course("neugo")!!
+        CourseLang.entries.forEach { lang -> assertEquals(lang.id, neugo.pages.map { it.id }, neugo.inLang(lang).pages.map { it.id }) }
+    }
+
+    @Test
+    fun `all of NeuGo is in Marathi, and what is not in Hinglish yet stays in English`() {
+        val neugo = pack.course("neugo")!!
+        assertFalse(neugo.isPartial(CourseLang.MARATHI))
+        assertTrue(neugo.isPartial(CourseLang.HINGLISH))
+        assertEquals(CourseLang.entries.toList(), neugo.langs("induction"))
+        assertEquals(listOf(CourseLang.ENGLISH, CourseLang.MARATHI), neugo.langs("gmail"))
+        assertEquals(neugo.chapter("gmail"), neugo.inLang(CourseLang.HINGLISH).chapter("gmail"))
+        CourseLang.entries.flatMap { neugo.inLang(it).pages }.forEach { assertTrue(it.id, !it.title.isNullOrBlank() && it.blocks.isNotEmpty()) }
+    }
+
+    @Test
+    fun `Python and Typing are in English only, so they offer no choice of language`() {
+        listOf("python", "typing").forEach { assertEquals(listOf(CourseLang.ENGLISH), pack.course(it)!!.langs()) }
     }
 }
