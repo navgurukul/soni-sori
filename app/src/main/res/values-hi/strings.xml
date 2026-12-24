@@ -66,4 +66,5 @@
     <string name="neugo_rename_title">Meraki अब NeuGo Academy है</string>
     <string name="neugo_rename_note">नया नाम और नया रूप। Python और Typing यहीं हैं, और आप बिना साइन इन किए सीख सकते हैं।</string>
     <string name="neugo_rename_ok">ठीक है</string>
+    <string name="neugo_login_title">NeuGo Academy में साइन इन करें</string>
 </resources>

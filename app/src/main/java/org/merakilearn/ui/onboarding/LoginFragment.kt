@@ -50,7 +50,8 @@ class LoginFragment : Fragment() {
         super.onAttach(context)
         activity?.let {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                it.window.statusBarColor = ContextCompat.getColor(it, org.navgurukul.learn.R.color.colorWhite)
+                // the sign-in screen's own background (NeuGo's)
+                it.window.statusBarColor = android.graphics.Color.parseColor("#F5F0FC")
             } else {
                 it.window.statusBarColor = ContextCompat.getColor(it, org.navgurukul.commonui.R.color.primaryDarkColor)
             }

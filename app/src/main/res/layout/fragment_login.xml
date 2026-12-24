@@ -1,38 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
-
+    <!-- The sign-in screen, in NeuGo Academy's look. The picture is Meraki's, kept on purpose. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="@dimen/spacing_4x"
-        android:background="@color/colorWhite">
+        android:background="#F5F0FC"
+        android:paddingStart="22dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="16dp">
 
+        <ImageView
+            android:id="@+id/logo"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/neugo_logo"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <ImageView
             android:id="@+id/image"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/spacing_8x"
+            android:layout_marginBottom="28dp"
             android:contentDescription="@null"
             android:src="@drawable/on_boarding_job_interview"
             app:layout_constraintBottom_toTopOf="@id/header"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/logo"
             app:layout_constraintVertical_chainStyle="packed" />
 
         <TextView
             android:id="@+id/header"
-            style="?textAppearanceHeadline5"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/spacing_4x"
-            android:text="@string/learn_python_header_english"
+            android:layout_marginBottom="6dp"
+            android:fontFamily="@font/baloo2_extrabold"
+            android:text="@string/neugo_login_title"
             android:textAlignment="center"
-            android:textColor="?textPrimary"
+            android:textColor="#1A1A1A"
+            android:textSize="28sp"
             app:layout_constraintBottom_toTopOf="@id/desc"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -40,67 +52,74 @@
 
         <TextView
             android:id="@+id/desc"
-            style="?textAppearanceBody2"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/learn_python_desc_english"
+            android:fontFamily="@font/synonym_medium"
+            android:lineSpacingExtra="4sp"
+            android:text="@string/neugo_me_optional"
             android:textAlignment="center"
-            android:textColor="?textPrimary"
-            app:layout_constraintBottom_toBottomOf="parent"
+            android:textColor="#9E1A1A1A"
+            android:textSize="16sp"
+            app:layout_constraintBottom_toTopOf="@id/tvlogin"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/header" />
 
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/tvlogin"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/spacing_2x"
+            android:layout_height="56dp"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="@font/baloo2_extrabold"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="@string/continue_with_google_english"
+            android:letterSpacing="0"
+            android:text="@string/neugo_me_sign_in"
             android:textAllCaps="false"
-            android:textColor="?textBrand"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            app:backgroundTint="#D81B60"
+            app:cornerRadius="28dp"
             app:icon="@drawable/google_icon"
             app:iconGravity="textStart"
-            app:iconPadding="@dimen/spacing_4x"
-            app:iconTint="@android:color/transparent"
-            app:iconTintMode="add"
+            app:iconPadding="12dp"
+            app:iconTint="@null"
             app:layout_constraintBottom_toTopOf="@id/skip_login"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:strokeColor="?colorPrimary" />
-
+            app:rippleColor="#33FFFFFF" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/skip_login"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
+            android:fontFamily="@font/synonym_semibold"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="@string/skip_login_english"
+            android:letterSpacing="0"
+            android:text="@string/neugo_not_now"
             android:textAllCaps="false"
-            android:textColor="?textSecondary"
+            android:textColor="#9E1A1A1A"
+            android:textSize="15sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:rippleColor="#1A5E35B1" />
 
+        <!-- Shows while the server answers after Google sign-in. -->
         <ProgressBar
             android:id="@+id/progress_bar_button"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="4dp"
-            android:layout_height="0dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:indeterminate="true"
+            android:indeterminateTint="#D81B60"
             android:visibility="gone"
-            app:elevation="2dp"
-            tools:ignore="MissingConstraints"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"/>
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
