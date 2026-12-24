@@ -53,6 +53,12 @@ android {
         }
     }
 
+    defaultConfig {
+        // Where the NeuGo content API is. Empty turns the daily content check off, and the app
+        // then uses the content it ships with. Set with -PneugoApi=https://... when building.
+        buildConfigField("String", "NEUGO_API", "\"${(project.findProperty("neugoApi") as String?).orEmpty()}\"")
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = true

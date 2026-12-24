@@ -75,6 +75,7 @@ import android.content.Context
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.merakilearn.neugo.ContentPack
+import org.merakilearn.neugo.ContentRefresh
 import org.merakilearn.neugo.ContentStore
 import org.merakilearn.neugo.Course
 import org.merakilearn.neugo.CourseLang
@@ -258,6 +259,9 @@ class Actions(
 fun NeuGoApp(actions: Actions) {
     val context = LocalContext.current
     val pack by produceState<ContentPack?>(null) { value = withContext(Dispatchers.IO) { ContentStore.load(context) } }
+    // After the content is on screen, ask the backend for newer content, at most once a day.
+    // What it brings is used the next time the app opens, so a lesson never changes while it is read.
+    LaunchedEffect(pack != null) { if (pack != null) withContext(Dispatchers.IO) { ContentRefresh.run(context) } }
     val langStore = remember { CourseLangStore(context) }
     var lang by remember { mutableStateOf(langStore.read()) }
     val store = remember { ProgressStore(context) }

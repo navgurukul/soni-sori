@@ -104,15 +104,67 @@ data class Block(
 @JsonClass(generateAdapter = true)
 data class Option(val id: Int, val v: String)
 
-/** Where the content comes from. Today: the pack inside the app. */
+/**
+ * Whether a content pack is fit to show. A pack that comes over the network is checked with this
+ * before it is kept, so a bad edit on the server never reaches a learner.
+ */
+object ContentCheck {
+    /** Why this pack must not be used, or null when it is fine. */
+    fun problem(pack: ContentPack): String? {
+        if (pack.courses.none { it.pages.isNotEmpty() }) return "no course has any page"
+        pack.courses.groupBy { it.id }.entries.firstOrNull { it.value.size > 1 }?.let { return "course ${it.key} is there twice" }
+        val pages = pack.courses.flatMap { it.pages }
+        pages.groupBy { it.id }.entries.firstOrNull { it.value.size > 1 }?.let { return "page ${it.key} is there twice" }
+        for (course in pack.courses) {
+            when (course.kind) {
+                "lessons" -> Unit
+                "app" -> if (course.appPackage.isNullOrBlank()) return "course ${course.id} names no app"
+                else -> return "course ${course.id} is of an unknown kind"
+            }
+            if (course.id.isBlank() || course.name.isBlank()) return "a course has no id or no name"
+            val own = course.chapters.map { it.id }.toSet()
+            course.translations.values.flatten().firstOrNull { it.id !in own }?.let { return "chapter ${it.id} is translated but not in the course" }
+        }
+        for (page in pages + pack.courses.flatMap { c -> c.translations.values.flatten().flatMap { it.pages } }) {
+            when (page.type) {
+                "lesson" -> if (page.title.isNullOrBlank()) return "lesson ${page.id} has no title"
+                "quiz" -> {
+                    if (page.q.isNullOrBlank() || page.options.size < 2) return "question ${page.id} is not complete"
+                    if (page.correct.isEmpty() || page.correct.any { right -> page.options.none { it.id == right } }) {
+                        return "question ${page.id} has no right answer among its options"
+                    }
+                }
+                else -> return "page ${page.id} is of an unknown type"
+            }
+        }
+        return null
+    }
+}
+
+/**
+ * Where the content comes from: the pack inside the app, or a newer one that [ContentRefresh]
+ * downloaded from the NeuGo backend and kept on the phone. The app never needs the network to open.
+ */
 object ContentStore {
     @Volatile private var pack: ContentPack? = null
 
     fun parse(json: String): ContentPack =
         Moshi.Builder().build().adapter(ContentPack::class.java).fromJson(json) ?: error("empty content pack")
 
+    /** The downloaded pack is kept here, in the app's own storage. */
+    fun savedFile(context: Context) = java.io.File(context.filesDir, "neugo/content.json")
+
+    /** The newer of the two. A saved pack that cannot be read or is not fit to show counts as missing. */
+    fun pick(bundled: ContentPack, saved: String?): ContentPack {
+        val kept = saved?.let { runCatching { parse(it) }.getOrNull() }?.takeIf { ContentCheck.problem(it) == null }
+        return if (kept != null && kept.version > bundled.version) kept else bundled
+    }
+
     /** Reads and keeps the pack. Call off the main thread the first time. */
     fun load(context: Context): ContentPack = pack ?: synchronized(this) {
-        pack ?: parse(context.assets.open("neugo/content.json").bufferedReader().use { it.readText() }).also { pack = it }
+        pack ?: pick(
+            parse(context.assets.open("neugo/content.json").bufferedReader().use { it.readText() }),
+            savedFile(context).takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() },
+        ).also { pack = it }
     }
 }
