@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -260,10 +261,17 @@ fun NeuGoApp(actions: Actions) {
             )
         }
         if (here[0] == "home" || here[0] == "play" || here[0] == "me" || here[0] == "neugo") {
-            TabBar(
-                Modifier.align(Alignment.BottomCenter), here[0], member = signedIn,
-                onHome = { stack = "home" }, onPlay = { stack = "play" }, onMember = { stack = "neugo" }, onMe = { stack = "me" },
-            )
+            // The bar floats over the list. A strip of the page's own colour sits behind it, fading
+            // in from above, so a card scrolling past never shows around or under the bar.
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                Box(Modifier.fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, NeuGo.bg))))
+                Box(Modifier.fillMaxWidth().background(NeuGo.bg)) {
+                    TabBar(
+                        Modifier, here[0], member = signedIn,
+                        onHome = { stack = "home" }, onPlay = { stack = "play" }, onMember = { stack = "neugo" }, onMe = { stack = "me" },
+                    )
+                }
+            }
         }
         }
     }
