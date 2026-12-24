@@ -92,6 +92,7 @@ class NeuGoHomeActivity : AppCompatActivity() {
                 navigator.launchTypingApp(this, if (keys == null) Mode.Playground else Mode.Course(keys.toList(), id.orEmpty()))
             },
             userName = { userName },
+            homeAsked = { homeAsked },
             signIn = { OnBoardingActivity.showLoginScreen(this) },
             signOut = { lifecycleScope.launch { if (userRepo.logOut()) userName = null } },
             isInstalled = { pkg -> packageManager.getLaunchIntentForPackage(pkg) != null },
@@ -112,12 +113,26 @@ class NeuGoHomeActivity : AppCompatActivity() {
         userName = if (userRepo.isUserLoggedIn()) userRepo.getCurrentUser()?.name.orEmpty() else null
     }
 
+    /** Goes up each time something asks for Home, for example a finished sign-in. */
+    private var homeAsked by mutableStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_HOME, false)) homeAsked++
+    }
+
     companion object {
-        /** Comes back to the screen the learner left, for example after signing in. */
-        fun launch(context: Context) {
+        private const val EXTRA_HOME = "neugo_home"
+
+        /**
+         * Comes back to the screen the learner left. With [home] it shows Home instead, which is
+         * where a learner lands after signing in.
+         */
+        fun launch(context: Context, home: Boolean = false) {
             context.startActivity(
                 Intent(context, NeuGoHomeActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .putExtra(EXTRA_HOME, home)
             )
         }
     }
@@ -143,6 +158,8 @@ class Actions(
     val typing: (keys: String?, lessonId: String?) -> Unit,
     /** The signed-in person's name; null when nobody is signed in. */
     val userName: () -> String?,
+    /** A count that goes up when Home is asked for from outside these screens. */
+    val homeAsked: () -> Int,
     val signIn: () -> Unit,
     val signOut: () -> Unit,
     val isInstalled: (pkg: String) -> Boolean,
@@ -171,6 +188,9 @@ fun NeuGoApp(actions: Actions) {
     val signedIn = actions.userName() != null
     val renameStore = remember { RenameNoteStore(context) }
     var showRename by remember { mutableStateOf(renameStore.shouldShow()) }
+
+    val homeAsked = actions.homeAsked()
+    LaunchedEffect(homeAsked) { if (homeAsked > 0) stack = "home" }
 
     val routes = stack.split("|")
     val here = routes.last().split("/")

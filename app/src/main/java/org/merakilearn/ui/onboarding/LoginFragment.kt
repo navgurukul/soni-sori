@@ -70,9 +70,9 @@ class LoginFragment : Fragment() {
         }
     }
 
-    /** Signed in, or chose not to: go back to the NeuGo screen the learner came from. */
-    private fun backToNeuGo() {
-        NeuGoHomeActivity.launch(requireContext())
+    /** Signed in: show Home. Chose not to: go back to the NeuGo screen the learner came from. */
+    private fun backToNeuGo(signedIn: Boolean = false) {
+        NeuGoHomeActivity.launch(requireContext(), home = signedIn)
         activity?.finish()
     }
 
@@ -146,7 +146,7 @@ class LoginFragment : Fragment() {
         viewModel.initLoginServer(idToken).observe(this, Observer {
             toggleProgressBarVisibility(View.GONE)
             if (it != null) {
-                backToNeuGo()
+                backToNeuGo(signedIn = true)
             } else
                 toast(getString(R.string.email_already_used))
         })
