@@ -20,22 +20,22 @@ import org.merakilearn.R
  *
  * From Ella: one light look, Baloo 2 for headings and numbers, Synonym for everything
  * the interface says, our own buttons and cards, one main action per screen.
- * Colours: NavGurukul's (navgurukul.org) pink, purple, blush and ink.
+ * Colours: Ella's (ella_mobile `app/lib/theme.dart`): purple first, pink second.
  * Change the colours here and every NeuGo screen follows.
  */
 object NeuGo {
-    // Colours from navgurukul.org's palette. NeuGo's own site uses the same pink.
-    /** Primary actions and the thing to look at. */
-    val brand = Color(0xFFD81B60)
-    val brandDeep = Color(0xFFAD1457)
-    /** The pale pink ground behind a hero or a quiet card. */
-    val blush = Color(0xFFFCE4EC)
-    /** The second colour: a second kind of action, or a second subject. */
-    val purple = Color(0xFF5E35B1)
-    val purpleWash = Color(0xFFE6DDF7)
-    val purpleDeep = Color(0xFF452A8C)
-    val brandLight = Color(0xFFE84B83)
-    val brandPale = Color(0xFFF3A0BE)
+    /** Primary actions and the thing to look at. Ella's purple. */
+    val brand = Color(0xFF9347DD)
+    val brandDeep = Color(0xFF7E3CBE)
+    /** The pale ground behind a hero or a quiet card. Ella's lilac. */
+    val blush = Color(0xFFEDE2FA)
+    /**
+     * The second colour: a second kind of action, or a second subject. Ella's pink (#FF3181),
+     * a little deeper so that small white text on it can be read (4.5 to 1).
+     */
+    val pink = Color(0xFFE0206C)
+    val pinkWash = Color(0xFFFFE0EC)
+    val pinkDeep = Color(0xFFC2185B)
     val line = Color(0xFFE4DAF2)
     /** Done and correct. */
     val green = Color(0xFF43A047)

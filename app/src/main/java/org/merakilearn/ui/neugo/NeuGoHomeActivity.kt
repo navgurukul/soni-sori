@@ -306,10 +306,10 @@ private fun HomeTab(
 /** Shown once to people who had Meraki, until they close it. RenameNote decides who that is. */
 @Composable
 private fun RenameCard(onSeen: () -> Unit) {
-    Card(Modifier.fillMaxWidth().testTag("rename_card"), color = NeuGo.purpleWash, gap = 4.dp) {
-        Txt(stringResource(R.string.neugo_rename_title), display(20.sp, lineHeight = 25.sp), color = NeuGo.purpleDeep)
+    Card(Modifier.fillMaxWidth().testTag("rename_card"), color = NeuGo.pinkWash, gap = 4.dp) {
+        Txt(stringResource(R.string.neugo_rename_title), display(20.sp, lineHeight = 25.sp), color = NeuGo.pinkDeep)
         Note(stringResource(R.string.neugo_rename_note), color = NeuGo.ink, size = 15f)
-        Pill(stringResource(R.string.neugo_rename_ok), Modifier.padding(top = 6.dp).testTag("rename_ok").press(onClick = onSeen), bg = NeuGo.purple)
+        Pill(stringResource(R.string.neugo_rename_ok), Modifier.padding(top = 6.dp).testTag("rename_ok").press(onClick = onSeen), bg = NeuGo.pink)
     }
 }
 
@@ -333,9 +333,9 @@ private fun RateCard(onRate: () -> Unit, onLater: () -> Unit) {
 
 private val cardColours = listOf(
     NeuGo.brand to NeuGo.brandDeep,
-    NeuGo.purple to NeuGo.purpleDeep,
-    NeuGo.brandDeep to Color(0xFF8A0F45),
-    NeuGo.purpleDeep to Color(0xFF2F1C66),
+    NeuGo.pink to NeuGo.pinkDeep,
+    NeuGo.brandDeep to Color(0xFF5F2A94),
+    NeuGo.pinkDeep to Color(0xFF96104A),
 )
 
 @Composable

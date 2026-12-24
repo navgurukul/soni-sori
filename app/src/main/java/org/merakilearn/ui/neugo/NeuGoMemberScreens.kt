@@ -62,13 +62,13 @@ private fun MemberRow(tag: String, title: Int, note: Int) {
             .heightIn(min = 72.dp).padding(start = 12.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(NeuGo.purpleWash), contentAlignment = Alignment.Center) {
-            Icon(R.drawable.ic_neugo_spark, NeuGo.purple, 22.dp)
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(NeuGo.pinkWash), contentAlignment = Alignment.Center) {
+            Icon(R.drawable.ic_neugo_spark, NeuGo.pink, 22.dp)
         }
         Column(Modifier.weight(1f)) {
             Txt(stringResource(title), display(18.sp, lineHeight = 22.sp))
             Note(stringResource(note), size = 14f)
         }
-        Pill(stringResource(R.string.neugo_coming), bg = NeuGo.purpleWash, fg = NeuGo.purpleDeep)
+        Pill(stringResource(R.string.neugo_coming), bg = NeuGo.pinkWash, fg = NeuGo.pinkDeep)
     }
 }

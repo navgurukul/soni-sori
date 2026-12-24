@@ -106,11 +106,11 @@ private fun ChapterRow(number: Int, chapter: Chapter, done: Boolean, now: Boolea
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(if (done) GreenWash else if (now) NeuGo.brand else NeuGo.purpleWash),
+            Modifier.size(40.dp).clip(CircleShape).background(if (done) GreenWash else if (now) NeuGo.brand else NeuGo.pinkWash),
             contentAlignment = Alignment.Center,
         ) {
             if (done) Icon(R.drawable.ic_neugo_tick, GreenDeep, 20.dp)
-            else Txt("$number", display(18.sp), color = if (now) NeuGo.white else NeuGo.purpleDeep)
+            else Txt("$number", display(18.sp), color = if (now) NeuGo.white else NeuGo.pinkDeep)
         }
         Txt(chapter.name, sans(16.sp, FontWeight.Bold), Modifier.weight(1f))
         when {
@@ -137,7 +137,7 @@ private fun LangSwitch(langs: List<CourseLang>, chosen: CourseLang, onPick: (Cou
             val on = lang == here
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).testTag("lang_${lang.id}").semantics { selected = on }.press { onPick(lang) }
-                    .clip(CircleShape).background(if (on) NeuGo.purple else Color.Transparent),
+                    .clip(CircleShape).background(if (on) NeuGo.pink else Color.Transparent),
                 contentAlignment = Alignment.Center,
             ) { Txt(lang.label, sans(15.sp, FontWeight.Bold), color = if (on) NeuGo.white else NeuGo.ink) }
         }
@@ -238,7 +238,7 @@ private fun KeyCap(text: String) {
     Box(
         Modifier.clip(shape).background(NeuGo.white).border(1.5.dp, NeuGo.line, shape).heightIn(min = 44.dp).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Txt(text, TextStyle(fontFamily = Mono, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NeuGo.purpleDeep)) }
+    ) { Txt(text, TextStyle(fontFamily = Mono, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NeuGo.pinkDeep)) }
 }
 
 @Composable
@@ -269,7 +269,7 @@ private fun Paragraph(b: Block, actions: Actions) {
     val linked = buildAnnotatedString {
         append(text)
         b.links.forEach {
-            addStyle(SpanStyle(color = NeuGo.purple, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline), it.s, it.e)
+            addStyle(SpanStyle(color = NeuGo.pink, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline), it.s, it.e)
             addStringAnnotation("url", it.url, it.s, it.e)
         }
     }
@@ -286,7 +286,7 @@ private fun Video(id: String, actions: Actions) {
     if (failed) {
         MainButton(
             stringResource(R.string.neugo_watch_video), "video", icon = R.drawable.ic_neugo_play,
-            bg = NeuGo.purple, lip = NeuGo.purpleDeep,
+            bg = NeuGo.pink, lip = NeuGo.pinkDeep,
         ) { actions.video(id) }
         return
     }
@@ -341,7 +341,7 @@ private fun Table(b: Block) {
     val shape = RoundedCornerShape(16.dp)
     val rows = b.cols.maxOfOrNull { it.size } ?: 0
     Column(Modifier.fillMaxWidth().clip(shape).background(NeuGo.white).border(1.5.dp, NeuGo.line, shape)) {
-        Row(Modifier.fillMaxWidth().background(NeuGo.purpleWash)) {
+        Row(Modifier.fillMaxWidth().background(NeuGo.pinkWash)) {
             b.head.forEach { Txt(it, sans(14.sp, FontWeight.Bold), Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp)) }
         }
         repeat(rows) { r ->
@@ -358,7 +358,7 @@ private fun Table(b: Block) {
 @Composable
 private fun Quiz(page: Page, picked: Int?, onPick: (Int) -> Unit) {
     val right = page.correct.single()
-    Label(stringResource(R.string.neugo_quiz_label), color = NeuGo.purple)
+    Label(stringResource(R.string.neugo_quiz_label), color = NeuGo.pink)
     Txt(page.q.orEmpty(), display(21.sp, lineHeight = 27.sp))
     page.code?.let { Code(it) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -397,8 +397,8 @@ fun AppCourseScreen(course: Course, actions: Actions, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = Dims.gutter, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TopBar(course.name, stringResource(R.string.neugo_back), onBack)
         val shape = RoundedCornerShape(28.dp)
-        Box(Modifier.fillMaxWidth().clip(shape).background(NeuGo.purpleDeep).padding(bottom = 6.dp)) {
-            Box(Modifier.fillMaxWidth().clip(shape).background(NeuGo.purple)) {
+        Box(Modifier.fillMaxWidth().clip(shape).background(NeuGo.pinkDeep).padding(bottom = 6.dp)) {
+            Box(Modifier.fillMaxWidth().clip(shape).background(NeuGo.pink)) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Label(stringResource(R.string.neugo_course), color = NeuGo.white)
                     Txt(stringResource(R.string.neugo_app_title, course.name), display(28.sp, lineHeight = 32.sp), color = NeuGo.white)
@@ -430,7 +430,7 @@ fun PlaygroundTab(pack: ContentPack, actions: Actions, onOpen: (Course) -> Unit)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PlayTile("Python", stringResource(R.string.neugo_play_python_label), R.drawable.ic_neugo_code, NeuGo.brand, NeuGo.brandDeep, "play_python", Modifier.weight(1f)) { actions.python(null) }
-            PlayTile("Typing", stringResource(R.string.neugo_play_typing_label), R.drawable.ic_neugo_keys, NeuGo.purple, NeuGo.purpleDeep, "play_typing", Modifier.weight(1f)) { actions.typing(null, null) }
+            PlayTile("Typing", stringResource(R.string.neugo_play_typing_label), R.drawable.ic_neugo_keys, NeuGo.pink, NeuGo.pinkDeep, "play_typing", Modifier.weight(1f)) { actions.typing(null, null) }
         }
         Txt(stringResource(R.string.neugo_more_apps), display(20.sp))
         val apps = pack.courses.filter { it.opensApp }
@@ -459,8 +459,8 @@ private fun AppRow(id: String, name: String, installed: Boolean, index: Int, onC
             .border(1.5.dp, NeuGo.line, shape).padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (index % 2 == 0) NeuGo.blush else NeuGo.purpleWash), contentAlignment = Alignment.Center) {
-            Icon(R.drawable.ic_neugo_book, if (index % 2 == 0) NeuGo.brandDeep else NeuGo.purple, 22.dp)
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (index % 2 == 0) NeuGo.blush else NeuGo.pinkWash), contentAlignment = Alignment.Center) {
+            Icon(R.drawable.ic_neugo_book, if (index % 2 == 0) NeuGo.brandDeep else NeuGo.pink, 22.dp)
         }
         Column(Modifier.weight(1f)) {
             Txt(name, display(18.sp, lineHeight = 22.sp))

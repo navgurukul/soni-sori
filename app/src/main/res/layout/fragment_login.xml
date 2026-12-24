@@ -79,7 +79,7 @@
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
-            app:backgroundTint="#D81B60"
+            app:backgroundTint="#9347DD"
             app:cornerRadius="28dp"
             app:icon="@drawable/google_icon"
             app:iconGravity="textStart"
@@ -106,7 +106,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:rippleColor="#1A5E35B1" />
+            app:rippleColor="#1A9347DD" />
 
         <!-- Shows while the server answers after Google sign-in. -->
         <ProgressBar
@@ -114,7 +114,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:indeterminate="true"
-            android:indeterminateTint="#D81B60"
+            android:indeterminateTint="#9347DD"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
