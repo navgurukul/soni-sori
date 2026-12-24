@@ -35,12 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -62,6 +58,8 @@ import kotlinx.coroutines.launch
 import org.merakilearn.neugo.ContentPack
 import org.merakilearn.neugo.ContentStore
 import org.merakilearn.neugo.Course
+import org.merakilearn.neugo.CourseLang
+import org.merakilearn.neugo.CourseLangStore
 import org.merakilearn.neugo.Progress
 import org.merakilearn.neugo.ProgressStore
 import org.merakilearn.neugo.RateRule
@@ -180,6 +178,8 @@ class Actions(
 fun NeuGoApp(actions: Actions) {
     val context = LocalContext.current
     val pack by produceState<ContentPack?>(null) { value = withContext(Dispatchers.IO) { ContentStore.load(context) } }
+    val langStore = remember { CourseLangStore(context) }
+    var lang by remember { mutableStateOf(langStore.read()) }
     val store = remember { ProgressStore(context) }
     var progress by remember { mutableStateOf(store.read()) }
     var stack by rememberSaveable { mutableStateOf("home") }
@@ -202,8 +202,13 @@ fun NeuGoApp(actions: Actions) {
     BackHandler(enabled = routes.size > 1) { back() }
 
     Box(Modifier.fillMaxSize().background(NeuGo.bg).safeDrawingPadding()) {
-        val content = pack
-        if (content != null) {
+        val loaded = pack
+        if (loaded != null) {
+        val content = remember(loaded, lang) { loaded.copy(courses = loaded.courses.map { it.inLang(lang) }) }
+        val onLang = { picked: CourseLang ->
+            lang = picked
+            langStore.save(picked)
+        }
         fun open(course: Course) {
             val pkg = course.appPackage
             when {
@@ -218,7 +223,7 @@ fun NeuGoApp(actions: Actions) {
             // Signing out while here leaves nothing to show, so it falls back to Me.
             "neugo" -> if (signedIn) NeuGoTab() else MeTab(actions)
             "course" -> content.course(here[1])?.let { course ->
-                CourseScreen(course, progress, onBack = { back() }) { chapter -> go("page/${course.id}/${chapter.id}/${progress.resumeIndex(chapter)}") }
+                CourseScreen(course, progress, lang, onLang, onBack = { back() }) { chapter -> go("page/${course.id}/${chapter.id}/${progress.resumeIndex(chapter)}") }
             }
             "page" -> {
                 val course = content.course(here[1])
@@ -226,7 +231,7 @@ fun NeuGoApp(actions: Actions) {
                 val index = here[3].toInt()
                 if (course != null && chapter != null) {
                     PageScreen(
-                        course, chapter, index, actions, onBack = { back() },
+                        course, chapter, index, actions, lang, onLang, onBack = { back() },
                         done = progress.isDone(chapter.pages[index]),
                         onDone = { page ->
                             if (!page.isQuiz && !progress.isDone(page)) NeuGoEvents.log(NeuGoEvents.LESSON_COMPLETE, course.id, chapter.id)
@@ -286,7 +291,6 @@ private fun HomeTab(
         }
         if (showRename) RenameCard(onRenameSeen)
         pack.courses.forEachIndexed { i, course -> CourseCard(course, i, progress) { onOpen(course) } }
-        ComingCard()
         if (showRate) RateCard(onRate, onRateLater)
     }
 }
@@ -357,25 +361,6 @@ private fun CourseCard(course: Course, index: Int, progress: Progress, onClick: 
                 else Txt("${progress.percent(course)}%", display(17.sp), color = NeuGo.white)
             }
         }
-    }
-}
-
-/** Where NeuGo's own courses will sit once they are written. */
-@Composable
-private fun ComingCard() {
-    val dash = Color(0xFFB9A7DA)
-    Column(
-        Modifier.fillMaxWidth().height(94.dp).drawBehind {
-            drawRoundRect(
-                dash, cornerRadius = CornerRadius(Dims.cardRadius.toPx()),
-                style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
-            )
-        }.padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Label(stringResource(R.string.neugo_coming))
-        Txt(stringResource(R.string.neugo_courses_new_title), display(25.sp, lineHeight = 29.sp), color = NeuGo.purpleDeep)
-        Note(stringResource(R.string.neugo_courses_new_note), size = 14f)
     }
 }
 

@@ -135,9 +135,8 @@
     <string name="neugo_course_done">Finished</string>
     <string name="neugo_course_opens_app">Opens the %1$s app</string>
     <string name="neugo_coming">Coming</string>
-    <string name="neugo_courses_new_title">NeuGo courses</string>
-    <string name="neugo_courses_new_note">New courses are added here.</string>
     <string name="neugo_chapters">Chapters</string>
+    <string name="neugo_lang_partial">Only some chapters are in %1$s so far. The rest open in English.</string>
     <string name="neugo_done">Done</string>
     <string name="neugo_start">Start</string>
     <string name="neugo_continue">Continue</string>

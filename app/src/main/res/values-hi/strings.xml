@@ -14,9 +14,8 @@
     <string name="neugo_course_done">पूरा हुआ</string>
     <string name="neugo_course_opens_app">%1$s ऐप खुलेगा</string>
     <string name="neugo_coming">जल्द</string>
-    <string name="neugo_courses_new_title">NeuGo के कोर्स</string>
-    <string name="neugo_courses_new_note">नए कोर्स यहाँ जुड़ेंगे।</string>
     <string name="neugo_chapters">चैप्टर</string>
+    <string name="neugo_lang_partial">अभी कुछ ही चैप्टर %1$s में हैं। बाकी अंग्रेज़ी में खुलेंगे।</string>
     <string name="neugo_done">हो गया</string>
     <string name="neugo_start">शुरू करें</string>
     <string name="neugo_continue">आगे बढ़ें</string>

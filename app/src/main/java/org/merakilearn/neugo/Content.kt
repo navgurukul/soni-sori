@@ -26,11 +26,31 @@ data class Course(
     /** Which playground a lesson's "Try it" opens: "python", "typing" or none. */
     @Json(name = "try") val tryIn: String? = null,
     @Json(name = "package") val appPackage: String? = null,
+    /** In English. */
     val chapters: List<Chapter> = emptyList(),
+    /**
+     * The chapters written in other languages, by [CourseLang.id]. A chapter and its pages keep their
+     * English ids, so what a learner has finished stays finished when they change language.
+     */
+    val translations: Map<String, List<Chapter>> = emptyMap(),
 ) {
     val opensApp get() = kind == "app"
     val pages get() = chapters.flatMap { it.pages }
     fun chapter(id: String) = chapters.firstOrNull { it.id == id }
+
+    /** The languages this course, or one chapter of it, can be read in. English always is. */
+    fun langs(chapterId: String? = null) = CourseLang.entries.filter { lang ->
+        lang == CourseLang.ENGLISH || translations[lang.id].orEmpty().any { chapterId == null || it.id == chapterId }
+    }
+
+    /** True when some chapters are not written in this language yet. */
+    fun isPartial(lang: CourseLang) = lang in langs() && chapters.any { lang !in langs(it.id) }
+
+    /** The course to read in this language. A chapter not written in it yet stays in English. */
+    fun inLang(lang: CourseLang): Course {
+        val own = translations[lang.id].orEmpty().associateBy { it.id }
+        return if (own.isEmpty()) this else copy(chapters = chapters.map { own[it.id] ?: it })
+    }
 }
 
 @JsonClass(generateAdapter = true)
