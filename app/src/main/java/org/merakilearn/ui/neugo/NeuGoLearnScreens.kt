@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -428,7 +430,7 @@ fun PlaygroundTab(pack: ContentPack, actions: Actions, onOpen: (Course) -> Unit)
             Title(stringResource(R.string.neugo_tab_playground), size = 32)
             Note(stringResource(R.string.neugo_play_note), size = 16f)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PlayTile("Python", stringResource(R.string.neugo_play_python_label), R.drawable.ic_neugo_code, NeuGo.brand, NeuGo.brandDeep, "play_python", Modifier.weight(1f)) { actions.python(null) }
             PlayTile("Typing", stringResource(R.string.neugo_play_typing_label), R.drawable.ic_neugo_keys, NeuGo.pink, NeuGo.pinkDeep, "play_typing", Modifier.weight(1f)) { actions.typing(null, null) }
         }
@@ -474,14 +476,20 @@ private fun AppRow(id: String, name: String, installed: Boolean, index: Int, onC
 @Composable
 private fun PlayTile(name: String, label: String, icon: Int, bg: Color, lip: Color, tag: String, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
-    Box(modifier.testTag(tag).press(onClick = onClick).clip(shape).background(lip).padding(bottom = 5.dp)) {
-        Box(Modifier.fillMaxWidth().height(168.dp).clip(shape).background(bg)) {
+    Box(modifier.fillMaxHeight().testTag(tag).press(onClick = onClick).clip(shape).background(lip).padding(bottom = 5.dp)) {
+        // The tile grows when its words need more room, and the two tiles stay the same height.
+        Box(Modifier.fillMaxWidth().fillMaxHeight().clip(shape).background(bg)) {
             Icon(icon, NeuGo.white, 88.dp, Modifier.align(Alignment.BottomEnd).padding(0.dp).alpha(0.22f))
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Txt(name, display(26.sp, lineHeight = 29.sp), color = NeuGo.white)
-                Label(label, color = NeuGo.white)
+            Column(
+                Modifier.fillMaxHeight().heightIn(min = 168.dp).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Txt(name, display(26.sp, lineHeight = 29.sp), color = NeuGo.white)
+                    Label(label, color = NeuGo.white)
+                }
+                Pill(stringResource(R.string.neugo_open), Modifier.padding(top = 14.dp), bg = NeuGo.white, fg = lip)
             }
-            Pill(stringResource(R.string.neugo_open), Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 16.dp), bg = NeuGo.white, fg = lip)
         }
     }
 }

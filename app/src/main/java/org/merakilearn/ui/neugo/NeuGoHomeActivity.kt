@@ -12,12 +12,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -345,7 +351,9 @@ private fun CourseCard(course: Course, index: Int, progress: Progress, onClick: 
     val next = progress.nextChapter(course)
     Box(Modifier.fillMaxWidth().testTag("course_${course.id}").press(onClick = onClick).clip(shape).background(lip).padding(bottom = 5.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(94.dp).clip(shape).background(bg).padding(start = 20.dp, end = 16.dp),
+            // At least as tall as Ella's card, and taller when the words need it: a narrow phone,
+            // large text or a long name must not cut them.
+            Modifier.fillMaxWidth().heightIn(min = 94.dp).clip(shape).background(bg).padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
@@ -378,29 +386,53 @@ private fun TabBar(
     modifier: Modifier, here: String, member: Boolean,
     onHome: () -> Unit, onPlay: () -> Unit, onMember: () -> Unit, onMe: () -> Unit,
 ) {
-    Row(
-        modifier.padding(start = Dims.gutter, end = Dims.gutter, bottom = 18.dp).fillMaxWidth()
-            .shadow(10.dp, CircleShape).clip(CircleShape).background(NeuGo.white).border(1.5.dp, NeuGo.line, CircleShape).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        // With four tabs the open one needs more of the bar for its name to fit.
-        val wide = if (member) 2.2f else 1.7f
-        Tab(R.drawable.ic_neugo_home, stringResource(R.string.neugo_home_tab_home), "tab_home", here == "home", wide, onHome)
-        Tab(R.drawable.ic_neugo_code, stringResource(R.string.neugo_tab_playground), "tab_playground", here == "play", wide, onPlay)
-        // The NeuGo tab is for signed-in people only (PRD 6.4).
-        if (member) Tab(R.drawable.ic_neugo_spark, stringResource(R.string.neugo_tab_member), "tab_member", here == "neugo", wide, onMember)
-        Tab(R.drawable.ic_neugo_user, stringResource(R.string.neugo_tab_me), "tab_me", here == "me", wide, onMe)
+    BoxWithConstraints(modifier.padding(start = Dims.gutter, end = Dims.gutter, bottom = 18.dp).fillMaxWidth()) {
+        val tabs = buildList {
+            add(TabItem("home", R.drawable.ic_neugo_home, stringResource(R.string.neugo_home_tab_home), "tab_home", onHome))
+            add(TabItem("play", R.drawable.ic_neugo_code, stringResource(R.string.neugo_tab_playground), "tab_playground", onPlay))
+            // The NeuGo tab is for signed-in people only (PRD 6.4).
+            if (member) add(TabItem("neugo", R.drawable.ic_neugo_spark, stringResource(R.string.neugo_tab_member), "tab_member", onMember))
+            add(TabItem("me", R.drawable.ic_neugo_user, stringResource(R.string.neugo_tab_me), "tab_me", onMe))
+        }
+        // The open tab is as wide as its name, so the name is never cut on a narrow phone, in
+        // Hindi or with large text. Very large text would crowd the bar, so the name grows a
+        // little with the phone's text size and then stops.
+        val density = LocalDensity.current
+        val style = display((16f * minOf(density.fontScale, TabTextScaleMax) / density.fontScale).sp)
+        val measurer = rememberTextMeasurer()
+        val open = tabs.firstOrNull { it.id == here }
+        val nameWidth = with(density) { measurer.measure(open?.label.orEmpty(), style, maxLines = 1).size.width.toDp() }
+        // What is left for the other tabs once the open one has its name. Under 40dp each they
+        // are too small to tap, so the open tab then shows its icon alone.
+        val left = maxWidth - TabBarInset * 2 - TabGap * (tabs.size - 1) - (TabIcon + TabGap + nameWidth + TabNamePad * 2)
+        val showName = left >= 40.dp * (tabs.size - 1)
+        Row(
+            Modifier.fillMaxWidth().shadow(10.dp, CircleShape).clip(CircleShape).background(NeuGo.white)
+                .border(1.5.dp, NeuGo.line, CircleShape).padding(TabBarInset),
+            horizontalArrangement = Arrangement.spacedBy(TabGap),
+        ) {
+            tabs.forEach { tab ->
+                val selected = tab.id == here
+                Row(
+                    (if (selected && showName) Modifier else Modifier.weight(1f)).height(52.dp).testTag(tab.tag)
+                        .semantics { contentDescription = tab.label }.press(onClick = tab.onClick)
+                        .clip(CircleShape).background(if (selected) NeuGo.brand else Color.Transparent)
+                        .padding(horizontal = if (selected && showName) TabNamePad else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(TabGap, Alignment.CenterHorizontally),
+                ) {
+                    Icon(tab.icon, if (selected) NeuGo.white else NeuGo.inkA(0.62f), TabIcon)
+                    if (selected && showName) BasicText(tab.label, style = style.merge(TextStyle(color = NeuGo.white)), maxLines = 1, softWrap = false)
+                }
+            }
+        }
     }
 }
 
-@Composable
-private fun RowScope.Tab(icon: Int, label: String, tag: String, selected: Boolean, wide: Float, onClick: () -> Unit) {
-    Row(
-        Modifier.weight(if (selected) wide else 1f).height(52.dp).testTag(tag).semantics { contentDescription = label }.press(onClick = onClick)
-            .clip(CircleShape).background(if (selected) NeuGo.brand else Color.Transparent),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-    ) {
-        Icon(icon, if (selected) NeuGo.white else NeuGo.inkA(0.62f), 24.dp)
-        if (selected) Txt(label, display(16.sp), color = NeuGo.white)
-    }
-}
+private class TabItem(val id: String, val icon: Int, val label: String, val tag: String, val onClick: () -> Unit)
+
+private val TabBarInset = 6.dp
+private val TabGap = 8.dp
+private val TabIcon = 24.dp
+private val TabNamePad = 22.dp
+private const val TabTextScaleMax = 1.15f
