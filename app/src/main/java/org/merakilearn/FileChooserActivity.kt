@@ -1,12 +1,9 @@
 package org.merakilearn
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -16,8 +13,6 @@ import android.webkit.MimeTypeMap
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import org.koin.android.ext.android.inject
 import org.merakilearn.core.navigator.MerakiNavigator
 import org.merakilearn.ui.ScratchActivity
@@ -30,13 +25,11 @@ import java.io.OutputStreamWriter
 
 class FileChooserActivity : AppCompatActivity() {
 
-    private val PERMISSION_REQUEST_CODE = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_file_chooser)
         setupEdgeToEdge()
-        checkAndRequestPermissions()
 
         val progressBar: ProgressBar = findViewById(R.id.progressBar3)
         progressBar.visibility = View.VISIBLE
@@ -109,51 +102,6 @@ class FileChooserActivity : AppCompatActivity() {
         }
     }
 
-    private fun checkAndRequestPermissions() {
-        val permissionsToRequest = mutableListOf<String>()
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.READ_CONTACTS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionsToRequest.add(Manifest.permission.READ_CONTACTS)
-        }
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.WRITE_CONTACTS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionsToRequest.add(Manifest.permission.WRITE_CONTACTS)
-        }
-
-        if (permissionsToRequest.isNotEmpty()) {
-            ActivityCompat.requestPermissions(
-                this,
-                permissionsToRequest.toTypedArray(),
-                PERMISSION_REQUEST_CODE
-            )
-        }
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        if (requestCode == PERMISSION_REQUEST_CODE) {
-            if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-                recreate()
-            } else {
-                Toast.makeText(
-                    this,
-                    "Permission denied. Some functionality may not work properly.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-    }
-
     private fun compareToCommon(uri : Uri?) {
         val url = uri!!.path.toString().removePrefix("/project/")
         val s3Url = "https://chanakya-dev.s3.ap-south-1.amazonaws.com/scratch/$url.sb3"
@@ -219,31 +167,13 @@ class FileChooserActivity : AppCompatActivity() {
         return tempFile
     }
 
+    // A shared file's name comes from the file provider; no permission is needed to read it.
     private fun getNameFromContentUri(context: Context, contentUri: Uri): String {
         return try {
-            if (ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.READ_CONTACTS
-                ) == PackageManager.PERMISSION_GRANTED
-            ) {
-                val returnCursor: Cursor? =
-                    context.contentResolver.query(contentUri, null, null, null, null)
-
-                returnCursor?.use {
-                    if (it.moveToFirst()) {
-                        val nameColumnIndex: Int = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if (nameColumnIndex != -1) {
-                            return it.getString(nameColumnIndex)
-                        } else {
-                            return ""
-                        }
-                    } else {
-                        ""
-                    }
-                } ?: ""
-            } else {
-                ""
-            }
+            context.contentResolver.query(contentUri, null, null, null, null)?.use {
+                val nameColumnIndex = it.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (it.moveToFirst() && nameColumnIndex != -1) it.getString(nameColumnIndex).orEmpty() else ""
+            } ?: ""
         } catch (e: RuntimeException) {
             e.printStackTrace()
             ""
