@@ -127,17 +127,12 @@ class LoginFragment : Fragment() {
     private fun handleSignInResult(completedTask: Task<GoogleSignInAccount>) {
         try {
             val account = completedTask.getResult(ApiException::class.java)
-            logOutSelectedAccount(account)
+            // Stay signed in to Google: the NeuGo website is asked for progress with this account's token.
+            // logOutAndSignInAgain signs out first, so the account can still be changed.
+            getBackendServerToken(account.idToken)
         } catch (e: ApiException) {
             Log.e(TAG, "signInResult:failed code=", e)
             toast(getString(R.string.unable_to_sign))
-        }
-    }
-
-    private fun logOutSelectedAccount(account: GoogleSignInAccount) {
-        val idToken = account.idToken  // capture before signOut invalidates it
-        mGoogleSignInClient?.signOut()?.addOnSuccessListener {
-            getBackendServerToken(idToken)
         }
     }
 

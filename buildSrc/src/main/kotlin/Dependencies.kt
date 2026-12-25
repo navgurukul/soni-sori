@@ -59,7 +59,7 @@ object DaggerDependencies {
 object AndroidxDependencies {
     const val swipeRefreshLayout = "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
     const val slidingPaneLayout = "androidx.slidingpanelayout:slidingpanelayout:1.1.0"
-    const val work = "androidx.work:work-runtime-ktx:2.7.1"
+    const val work = "androidx.work:work-runtime-ktx:2.9.1"
     const val emoji = "androidx.emoji:emoji:1.0.0"
     const val preference = "androidx.preference:preference:1.1.1"
     const val roomCompiler = "androidx.room:room-compiler:${Versions.room}"
