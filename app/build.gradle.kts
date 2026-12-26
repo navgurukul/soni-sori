@@ -28,6 +28,11 @@ android {
         versionName = BuildConfigVersions.versionName
         multiDexEnabled = true
 
+        // The NeuGo website, which members' progress is shared with (Tracker.kt). To try the app with
+        // a website running on this computer: -PtrackerUrl=http://10.0.2.2:5001/
+        val trackerUrl = project.findProperty("trackerUrl") ?: "https://main.d3jd1kav9v82mt.amplifyapp.com/"
+        buildConfigField("String", "TRACKER_URL", "\"$trackerUrl\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -75,10 +80,21 @@ android {
         jvmTarget = "17"
     }
 
+    lint {
+        // Only the NeuGo screens are in Hindi. The old Meraki screens' words are English only and
+        // nothing opens those screens now, so a missing Hindi word there is not an error.
+        disable += "MissingTranslation"
+    }
+
     buildFeatures {
         dataBinding = true
         viewBinding = true
         buildConfig = true
+        compose = true
+    }
+
+    composeOptions {
+        kotlinCompilerExtensionVersion = ComposeDependencies.compilerExtension
     }
 
     packagingOptions {
@@ -112,6 +128,8 @@ dependencies {
 
     //modules
     implementation(project(":learn"))
+    // The same player Meraki's lessons use, so a lesson's video plays on the page.
+    implementation(MiscellaneousDependencies.youtubePlayer)
 //    implementation(project(":chat"))
     implementation(project(":python"))
     implementation(project(":core"))
@@ -129,6 +147,7 @@ dependencies {
     implementation(AndroidxDependencies.constraintLayout)
     implementation(AndroidxDependencies.legacyV4)
     implementation(AndroidxDependencies.preference)
+    implementation(AndroidxDependencies.work)
 
     // Koin for Kotlin
     implementation(KoinDependencies.koinAndroid)
@@ -200,6 +219,12 @@ dependencies {
     implementation(AndroidxDependencies.multidex)
 
     //test
+    // Compose, for the NeuGo Academy screens
+    implementation(platform(ComposeDependencies.bom))
+    implementation(ComposeDependencies.foundation)
+    implementation(ComposeDependencies.ui)
+    implementation(ComposeDependencies.activity)
+
     testImplementation(TestDependencies.jUnit)
 
     //androidTest
@@ -207,9 +232,6 @@ dependencies {
     androidTestImplementation(TestDependencies.espresso)
 //    implementation ("com.github.barteksc:android-pdf-viewer:2.8.2")
 
-    implementation ("com.amazonaws:aws-android-sdk-s3:2.22.+")
-    implementation ("com.amazonaws:aws-android-sdk-mobile-client:2.22.+")
-    implementation("com.github.felHR85:UsbSerial:6.0.6")
 
     //implementation ("com.google.android.gms:play-services-auth:19.0.0")
 
@@ -225,28 +247,6 @@ dependencies {
 //    src("https://github.com/google/bundletool/releases/download/1.5.0/bundletool-all-1.5.0.jar")
 //    dest(File(buildDir, "bundletool-all.jar"))
 //}
-
-// Auto-extract Scratch assets from zip before build
-tasks.register<Copy>("extractScratchAssets") {
-    val zipFile = rootProject.file("scratch-assets/build-wo-remix.zip")
-    if (zipFile.exists()) {
-        from(zipTree(zipFile))
-        into(layout.projectDirectory.dir("src/main/assets"))
-        eachFile {
-            // strip the top-level folder name from zip
-            relativePath = RelativePath(true, *relativePath.segments.drop(1).toTypedArray())
-        }
-        includeEmptyDirs = false
-    }
-}
-
-tasks.whenTaskAdded {
-    if (name == "mergeDebugAssets" || name == "mergeReleaseAssets"
-        || name == "generateReleaseLintModel" || name == "generateDebugLintModel"
-        || name == "lintVitalAnalyzeRelease" || name == "generateReleaseLintVitalReportModel") {
-        dependsOn("extractScratchAssets")
-    }
-}
 
 android.applicationVariants.all {
     outputs.forEach { output: BaseVariantOutput? ->

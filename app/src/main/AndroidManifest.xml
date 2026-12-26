@@ -5,21 +5,18 @@
 
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.MICROPHONE" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-
-    <uses-feature android:name="android.hardware.usb.host" android:required="true"/>
-
-    <uses-permission android:name="android.hardware.usb.host"/>
+    <!-- Declared once, with the same limit as the other modules. Play refuses a bundle that
+         declares it twice with different limits. Android 13 and later ignore it anyway. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 
+
+    <!-- Our other apps: courses that live in them open them directly. -->
+    <queries>
+        <package android:name="org.navgurukul.grammarpower" />
+        <package android:name="org.navgurukul.wordpower" />
+    </queries>
 
     <application
 
@@ -48,21 +45,6 @@
             android:name=".FileChooserActivity"
             android:exported="true">
 
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="scratch.merakilearn.org"
-                    android:scheme="https" />
-
-                <data
-                    android:host="scratch.merakilearn.org"
-                    android:scheme="http" />
-
-            </intent-filter>
-
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -81,22 +63,7 @@
             android:label="@string/app_name"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
-            android:exported="true">
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="merakilearn.org"
-                    android:pathPattern="/home"
-                    android:scheme="http" />
-                <data
-                    android:host="merakilearn.org"
-                    android:pathPattern="/home"
-                    android:scheme="https" />
-            </intent-filter>
+            android:exported="false">
         </activity>
         <activity
             android:name=".EnrollActivity"
@@ -127,44 +94,37 @@
             android:exported="true">
         </activity>
         <activity
+            android:name=".ui.neugo.NeuGoHomeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
         android:name=".ui.SplashActivity"
         android:exported="true"
         android:label="@string/app_name"
         android:screenOrientation="portrait">
+
+            <!-- Old merakilearn.org/home links open NeuGo Academy, with or without sign-in. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="merakilearn.org"
+                    android:pathPattern="/home"
+                    android:scheme="http" />
+                <data
+                    android:host="merakilearn.org"
+                    android:pathPattern="/home"
+                    android:scheme="https" />
+            </intent-filter>
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
-        <activity
-            android:name=".ui.ScratchActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:parentActivityName=".MainActivity"
-            android:screenOrientation="landscape">
-        </activity>
-        <activity
-            android:name=".ui.ArduinoBlocklyActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:parentActivityName=".ui.ArduinoBlocklyActivity"
-            android:screenOrientation="landscape">
-        </activity>
-        <activity
-            android:name=".arduinohexupload.ArduinoHexUploadActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:screenOrientation="portrait"
-            android:launchMode="singleTop"
-            android:parentActivityName=".ui.ArduinoBlocklyActivity">
-            <intent-filter>
-                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
-                android:resource="@xml/device_filter" />
         </activity>
         <service
             android:name=".fcm.MerakiMessagingService"

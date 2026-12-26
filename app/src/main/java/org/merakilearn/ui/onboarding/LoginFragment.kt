@@ -20,7 +20,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.tasks.Task
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import org.merakilearn.MainActivity
+import org.merakilearn.ui.neugo.NeuGoHomeActivity
 import org.merakilearn.R
 import org.merakilearn.databinding.FragmentLoginBinding
 import org.navgurukul.learn.ui.common.toast
@@ -50,7 +50,8 @@ class LoginFragment : Fragment() {
         super.onAttach(context)
         activity?.let {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                it.window.statusBarColor = ContextCompat.getColor(it, org.navgurukul.learn.R.color.colorWhite)
+                // the sign-in screen's own background (NeuGo's)
+                it.window.statusBarColor = android.graphics.Color.parseColor("#F5F0FC")
             } else {
                 it.window.statusBarColor = ContextCompat.getColor(it, org.navgurukul.commonui.R.color.primaryDarkColor)
             }
@@ -65,8 +66,14 @@ class LoginFragment : Fragment() {
         }
 
         mBinding.skipLogin.setOnClickListener {
-            MainActivity.launch(requireContext())
+            backToNeuGo()
         }
+    }
+
+    /** Signed in: show Home. Chose not to: go back to the NeuGo screen the learner came from. */
+    private fun backToNeuGo(signedIn: Boolean = false) {
+        NeuGoHomeActivity.launch(requireContext(), home = signedIn)
+        activity?.finish()
     }
 
     private fun showConfirmation() {
@@ -120,17 +127,12 @@ class LoginFragment : Fragment() {
     private fun handleSignInResult(completedTask: Task<GoogleSignInAccount>) {
         try {
             val account = completedTask.getResult(ApiException::class.java)
-            logOutSelectedAccount(account)
+            // Stay signed in to Google: the NeuGo website is asked for progress with this account's token.
+            // logOutAndSignInAgain signs out first, so the account can still be changed.
+            getBackendServerToken(account.idToken)
         } catch (e: ApiException) {
             Log.e(TAG, "signInResult:failed code=", e)
             toast(getString(R.string.unable_to_sign))
-        }
-    }
-
-    private fun logOutSelectedAccount(account: GoogleSignInAccount) {
-        val idToken = account.idToken  // capture before signOut invalidates it
-        mGoogleSignInClient?.signOut()?.addOnSuccessListener {
-            getBackendServerToken(idToken)
         }
     }
 
@@ -139,7 +141,7 @@ class LoginFragment : Fragment() {
         viewModel.initLoginServer(idToken).observe(this, Observer {
             toggleProgressBarVisibility(View.GONE)
             if (it != null) {
-                MainActivity.launch(requireContext())
+                backToNeuGo(signedIn = true)
             } else
                 toast(getString(R.string.email_already_used))
         })

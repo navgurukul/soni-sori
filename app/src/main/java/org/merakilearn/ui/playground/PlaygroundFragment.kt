@@ -27,7 +27,6 @@ import org.merakilearn.core.navigator.Mode
 import org.merakilearn.databinding.DialogCreateBinding
 import org.merakilearn.databinding.FragmentPlaygroundBinding
 import org.merakilearn.datasource.model.PlaygroundTypes
-import org.merakilearn.ui.ScratchActivity
 import org.merakilearn.util.Constants
 import org.merakilearn.util.webide.Prefs
 import org.merakilearn.util.webide.ROOT_PATH
@@ -40,7 +39,6 @@ import java.io.File
 import java.io.InputStream
 import java.util.*
 
-import org.merakilearn.ui.ArduinoBlocklyActivity
 
 class PlaygroundFragment : BaseFragment() {
 
@@ -80,12 +78,6 @@ class PlaygroundFragment : BaseFragment() {
         adapter =
             PlaygroundAdapter(requireContext()) { playgroundItemModel, view, isLongClick ->
 
-                val viewState = viewModel.viewState.value
-                viewState?.let { state ->
-                    if (playgroundItemModel.type == PlaygroundTypes.SCRATCH) {
-                      //  ScratchActivity.start(requireContext())
-                    }
-                }
                 if (isLongClick)
                     if (playgroundItemModel.type == PlaygroundTypes.WEB_IDE_FILES){
                         playgroundItemModel.webFile?.let { showAlertDialogWeb(it) }
@@ -121,19 +113,6 @@ class PlaygroundFragment : BaseFragment() {
                 }
                 is PlaygroundViewEvents.OpenDialogToCreateWebProject -> {
                     openDialogToCreateProject()
-                }
-                is PlaygroundViewEvents.OpenScratch -> {
-                    val intent = Intent(requireContext(), ScratchActivity::class.java)
-                    startActivity(intent)
-                }
-                is PlaygroundViewEvents.OpenScratchWithFile -> {
-                    val intent = Intent(requireContext(), ScratchActivity::class.java)
-                    intent.putExtra(Constants.INTENT_EXTRA_KEY_FILE, it.file)
-                    startActivity(intent)
-                }
-                is PlaygroundViewEvents.OpenArduinoBlockly -> {
-//                    val intent = Intent(requireContext(), ArduinoBlocklyActivity::class.java)
-//                    startActivity(intent)
                 }
             }
         }
@@ -264,12 +243,6 @@ class PlaygroundFragment : BaseFragment() {
                     }
                     startActivityForResult(intent, 100)
                 }
-                org.navgurukul.playground.R.id.shareAsUrl -> viewModel.handle(
-                    PlaygroundActions.ShareAsUrl(
-                        file,
-                        requireContext()
-                    )
-                )
 
             }
             true

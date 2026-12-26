@@ -1,51 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The NeuGo sparkle, inside the part of the icon every phone shows. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <group android:scaleX="1.04625"
-      android:scaleY="1.04625"
-      android:translateX="20.52"
-      android:translateY="20.52">
-    <path
-        android:pathData="M32,32m-32,0a32,32 0,1 1,64 0a32,32 0,1 1,-64 0"
-        android:fillColor="#84C243"/>
-    <path
-        android:pathData="M46.5462,30.5462m-12.5462,0a12.5462,12.5462 0,1 1,25.0924 0a12.5462,12.5462 0,1 1,-25.0924 0"
-        android:fillColor="#26666F"/>
-    <path
-        android:pathData="M46.5462,30.5462m-11.9514,0a11.9514,11.9514 0,1 1,23.9028 0a11.9514,11.9514 0,1 1,-23.9028 0"
-        android:strokeAlpha="0.95"
-        android:strokeWidth="1.18964"
-        android:fillColor="#00000000"
-        android:strokeColor="#ffffff"/>
-    <path
-        android:pathData="M43.4096,28.4551m-4.1821,0a4.1821,4.1821 0,1 1,8.3641 0a4.1821,4.1821 0,1 1,-8.3641 0"
-        android:fillColor="#ffffff"/>
-    <path
-        android:pathData="M49.585,33.844m-1.5683,0a1.5683,1.5683 0,1 1,3.1365 0a1.5683,1.5683 0,1 1,-3.1365 0"
-        android:fillColor="#C8E1E5"/>
-    <path
-        android:pathData="M19.5462,30.5462m-12.5462,0a12.5462,12.5462 0,1 1,25.0924 0a12.5462,12.5462 0,1 1,-25.0924 0"
-        android:fillColor="#26666F"/>
-    <path
-        android:pathData="M19.5462,30.5462m-11.9514,0a11.9514,11.9514 0,1 1,23.9028 0a11.9514,11.9514 0,1 1,-23.9028 0"
-        android:strokeAlpha="0.95"
-        android:strokeWidth="1.18964"
-        android:fillColor="#00000000"
-        android:strokeColor="#ffffff"/>
-    <path
-        android:pathData="M16.4096,28.4551m-4.1821,0a4.1821,4.1821 0,1 1,8.3641 0a4.1821,4.1821 0,1 1,-8.3641 0"
-        android:fillColor="#ffffff"/>
-    <path
-        android:pathData="M22.844,33.844m-1.5683,0a1.5683,1.5683 0,1 1,3.1365 0a1.5683,1.5683 0,1 1,-3.1365 0"
-        android:fillColor="#C8E1E5"/>
-    <path
-        android:pathData="M27,43C27.9231,50.6147 37.8462,51.3762 39,43"
-        android:strokeLineJoin="round"
-        android:strokeWidth="2"
-        android:fillColor="#00000000"
-        android:strokeColor="#2C6844"
-        android:strokeLineCap="round"/>
-  </group>
+    <group
+        android:scaleX="0.28571"
+        android:scaleY="0.28571"
+        android:translateX="-157.286"
+        android:translateY="30.000">
+        <path
+            android:fillColor="#D81B60"
+            android:pathData="M748.161 11.5628C747.953 12.2764 747.692 13.0055 747.484 13.8232C747.687 13.0316 747.854 12.2555 748.015 11.5264C744.244 24.5316 728.864 52.5003 713.015 61.3128C698.885 69.1826 665.057 66.516 659.114 66.1722C664.5 68.7035 695.547 82.3753 704.224 96.0264C713.974 111.318 714.213 143.157 711.338 156.391C711.547 155.677 711.76 154.938 711.958 154.141C711.76 154.938 711.63 155.75 711.479 156.453C715.25 143.448 730.646 115.537 746.5 106.698C760.63 98.8285 794.484 101.61 800.406 101.917C795.015 99.391 763.968 85.6357 755.286 71.9899C745.536 56.7191 745.286 24.7972 748.161 11.5628Z" />
+        <path
+            android:fillColor="#D81B60"
+            android:pathData="M781.828 75.985C781.901 75.6829 782.011 75.3704 782.099 75.0215C782.011 75.3704 781.953 75.6986 781.901 76.0007C783.506 70.5111 790.011 58.6986 796.719 54.9798C802.688 51.6517 817.016 52.8184 819.521 52.9486C817.256 51.8757 804.104 46.0579 800.433 40.2923C796.308 33.8288 796.214 20.3184 797.417 14.7246C797.339 15.0267 797.209 15.334 797.12 15.6829C797.209 15.334 797.292 15.0111 797.339 14.709C795.74 20.1986 789.25 32.0423 782.542 35.7611C776.573 39.0892 762.266 37.9538 759.761 37.8236C762.026 38.8965 775.157 44.6829 778.828 50.4486C782.922 56.9329 783.032 70.3913 781.828 75.985Z" />
+    </group>
 </vector>

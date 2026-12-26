@@ -63,6 +63,9 @@ dependencies {
 
     //test
     testImplementation(TestDependencies.jUnit)
+    testImplementation(TestDependencies.archCoreTesting)
+    testImplementation(TestDependencies.coroutinesTest)
+    testImplementation(TestDependencies.mockito)
 
     //androidTest
     androidTestImplementation(TestDependencies.androidxJUnit)

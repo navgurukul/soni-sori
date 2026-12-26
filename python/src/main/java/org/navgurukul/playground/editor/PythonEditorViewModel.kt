@@ -140,6 +140,7 @@ class PythonEditorViewModel(
 
     private fun runCode() {
         val viewState = viewState.value!!
+        org.merakilearn.core.events.NeuGoEvents.log(org.merakilearn.core.events.NeuGoEvents.PYTHON_RUN)
         viewModelScope.launch {
             setState { copy(codeResponse = CodeResponseModel.Output("")) }
             val error = pythonRepository.runCode(viewState.code, this@PythonEditorViewModel)
