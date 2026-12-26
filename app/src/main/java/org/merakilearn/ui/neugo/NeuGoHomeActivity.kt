@@ -512,7 +512,8 @@ private fun TabBar(
     // Four names share a narrow phone, so a name grows a little with the phone's text size and
     // then stops.
     val density = LocalDensity.current
-    val style = display((12f * minOf(density.fontScale, TabTextScaleMax) / density.fontScale).sp, FontWeight.Bold)
+    // Synonym, the font for everything the interface says; Baloo 2 is for headings.
+    val style = sans((13f * minOf(density.fontScale, TabTextScaleMax) / density.fontScale).sp, FontWeight.SemiBold)
     Column(Modifier.fillMaxWidth().background(NeuGo.white)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(NeuGo.line))
         Row(
