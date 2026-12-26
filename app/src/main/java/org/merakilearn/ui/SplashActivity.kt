@@ -14,10 +14,9 @@ import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.UpdateAvailability
+import androidx.core.content.ContextCompat
 import org.merakilearn.R
 import org.merakilearn.databinding.SplashActivityAppBinding
-import org.merakilearn.theme.isChristmas
-import org.merakilearn.theme.isNewYear
 import org.merakilearn.ui.neugo.NeuGoHomeActivity
 import timber.log.Timber
 import org.navgurukul.commonui.platform.setupEdgeToEdge
@@ -94,44 +93,10 @@ class SplashActivity : AppCompatActivity() {
         }
     }
 
+    // The opening screen always shows the NeuGo Academy logo. The Christmas and New Year
+    // versions were Meraki's, with Meraki's picture, so they are no longer shown.
     private fun setUpTheme(){
-        when {
-            isChristmas() -> {
-                setChristmasTheme()
-            }
-            isNewYear() -> {
-                setNewYearTheme()
-            }
-            else -> {
-                setNormalTheme()
-            }
-        }
-    }
-
-    private fun setChristmasTheme(){
-        binding.apply{
-            headerImageViewForChristmas.visibility = View.VISIBLE
-            headerImageViewForNewYear.visibility = View.GONE
-            snowAnimationView.visibility = View.VISIBLE
-            logoImageViewForChristmas.visibility = View.VISIBLE
-            logoImageView.visibility = View.GONE
-            quoteTextView.visibility = View.VISIBLE
-            navgurukulTextImageView.visibility = View.VISIBLE
-        }
-    }
-
-    private fun setNewYearTheme(){
-        binding.apply{
-            headerImageViewForChristmas.visibility = View.GONE
-            headerImageViewForNewYear.visibility = View.VISIBLE
-            snowAnimationView.visibility = View.GONE
-            newYearAnimation.visibility = View.VISIBLE
-            logoImageViewForChristmas.visibility = View.GONE
-            logoImageView.visibility = View.VISIBLE
-            quoteTextView.visibility = View.VISIBLE
-            navgurukulTextImageView.visibility = View.VISIBLE
-            splashLayout.setBackgroundColor(resources.getColor(R.color.white))
-        }
+        setNormalTheme()
     }
 
     private fun setNormalTheme(){
@@ -143,7 +108,7 @@ class SplashActivity : AppCompatActivity() {
             logoImageView.visibility = View.VISIBLE
             quoteTextView.visibility = View.GONE
             navgurukulTextImageView.visibility = View.GONE
-            splashLayout.setBackgroundColor(resources.getColor(R.color.white))
+            splashLayout.setBackgroundColor(ContextCompat.getColor(this@SplashActivity, R.color.neugo_splash_bg))
         }
     }
 
