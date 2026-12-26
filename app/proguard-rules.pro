@@ -67,3 +67,8 @@
 -keepattributes *Annotation*
 -keepattributes Signature
 -keepattributes Exceptions
+
+# Moshi reads an enum's constants by name through reflection, so they must survive shrinking.
+# The AWS SDK used to bring this rule with it; without it the release build crashes on start
+# ("Missing field in ...DecorationType").
+-keepclassmembers enum * { *; }
