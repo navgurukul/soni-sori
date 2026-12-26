@@ -47,6 +47,7 @@
     <string name="neugo_me_signed_in">साइन इन हैं</string>
     <string name="neugo_me_sign_out">साइन आउट</string>
     <string name="neugo_me_privacy">प्राइवेसी पॉलिसी</string>
+    <string name="neugo_me_version">वर्ज़न %1$s</string>
     <string name="neugo_tab_member">NeuGo</string>
     <string name="neugo_member_note">NeuGo सदस्यों के लिए।</string>
     <string name="neugo_member_level">आपका लेवल</string>

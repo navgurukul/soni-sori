@@ -168,6 +168,7 @@
     <string name="neugo_me_signed_in">Signed in as</string>
     <string name="neugo_me_sign_out">Sign out</string>
     <string name="neugo_me_privacy">Privacy policy</string>
+    <string name="neugo_me_version">Version %1$s</string>
     <string name="neugo_tab_member">NeuGo</string>
     <string name="neugo_member_note">For NeuGo members.</string>
     <string name="neugo_member_level">Your level</string>

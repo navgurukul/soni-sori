@@ -7,6 +7,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.style.TextAlign
+import org.merakilearn.BuildConfig
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -502,9 +505,11 @@ private fun PlayTile(name: String, label: String, icon: Int, bg: Color, lip: Col
 @Composable
 fun MeTab(actions: Actions) {
     val name = actions.userName()
+    // At least as tall as the screen, so the version line rests at the bottom; taller content scrolls.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 24.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Title(stringResource(R.string.neugo_tab_me), size = 32)
@@ -519,10 +524,35 @@ fun MeTab(actions: Actions) {
             }
             // A NeuGo student who picked a personal account by mistake needs to know why the tab is missing.
             if (!actions.isMember() && actions.referral().fromNeuGo) NeuGoAccountCard(R.string.neugo_me_wrong_account)
-            TextLink(stringResource(R.string.neugo_me_sign_out), Modifier.testTag("me_sign_out")) { actions.signOut() }
         }
-        // For everyone, signed in or not.
-        TextLink(stringResource(R.string.neugo_me_privacy), Modifier.testTag("me_privacy")) { actions.privacy() }
+        // The small things, in one card. The privacy policy is for everyone, signed in or not.
+        Card(Modifier.fillMaxWidth(), padding = 0.dp, gap = 0.dp) {
+            MeRow(R.drawable.ic_neugo_shield, stringResource(R.string.neugo_me_privacy), NeuGo.brand, NeuGo.ink, "me_privacy", opens = true) { actions.privacy() }
+            if (name != null) {
+                Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(NeuGo.line))
+                MeRow(R.drawable.ic_neugo_exit, stringResource(R.string.neugo_me_sign_out), NeuGo.pinkDeep, NeuGo.pinkDeep, "me_sign_out") { actions.signOut() }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        // Which build this is, for whoever is testing or helping a learner.
+        Txt(
+            stringResource(R.string.neugo_me_version, BuildConfig.VERSION_NAME), sans(13.sp), Modifier.fillMaxWidth().testTag("me_version"),
+            color = NeuGo.muted, align = TextAlign.Center,
+        )
+    }
+    }
+}
+
+/** One row of the Me tab's card: an icon, what it does, and an arrow when it opens a page. */
+@Composable
+private fun MeRow(icon: Int, text: String, iconColor: Color, textColor: Color, tag: String, opens: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).press(onClick = onClick).testTag(tag).padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, iconColor, 22.dp)
+        Txt(text, sans(16.sp, FontWeight.SemiBold), Modifier.weight(1f), color = textColor)
+        if (opens) Icon(R.drawable.ic_neugo_next, NeuGo.muted, 18.dp)
     }
 }
 
