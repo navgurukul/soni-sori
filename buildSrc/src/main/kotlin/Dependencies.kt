@@ -216,7 +216,6 @@ object BuildConfigVersions {
     const val versionName = "1.6.4"
     const val applicationId = "org.merakilearn"
 
-    const val  usbSerialVersion = "6.1.0"
     const val  vumeterlibraryVersion = "1.0.17"
     const val  sliderVersion = "2.0.4"
 

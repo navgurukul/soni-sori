@@ -232,9 +232,6 @@ dependencies {
     androidTestImplementation(TestDependencies.espresso)
 //    implementation ("com.github.barteksc:android-pdf-viewer:2.8.2")
 
-    implementation ("com.amazonaws:aws-android-sdk-s3:2.22.+")
-    implementation ("com.amazonaws:aws-android-sdk-mobile-client:2.22.+")
-    implementation("com.github.felHR85:UsbSerial:6.0.6")
 
     //implementation ("com.google.android.gms:play-services-auth:19.0.0")
 
@@ -250,28 +247,6 @@ dependencies {
 //    src("https://github.com/google/bundletool/releases/download/1.5.0/bundletool-all-1.5.0.jar")
 //    dest(File(buildDir, "bundletool-all.jar"))
 //}
-
-// Auto-extract Scratch assets from zip before build
-tasks.register<Copy>("extractScratchAssets") {
-    val zipFile = rootProject.file("scratch-assets/build-wo-remix.zip")
-    if (zipFile.exists()) {
-        from(zipTree(zipFile))
-        into(layout.projectDirectory.dir("src/main/assets"))
-        eachFile {
-            // strip the top-level folder name from zip
-            relativePath = RelativePath(true, *relativePath.segments.drop(1).toTypedArray())
-        }
-        includeEmptyDirs = false
-    }
-}
-
-tasks.whenTaskAdded {
-    if (name == "mergeDebugAssets" || name == "mergeReleaseAssets"
-        || name == "generateReleaseLintModel" || name == "generateDebugLintModel"
-        || name == "lintVitalAnalyzeRelease" || name == "generateReleaseLintVitalReportModel") {
-        dependsOn("extractScratchAssets")
-    }
-}
 
 android.applicationVariants.all {
     outputs.forEach { output: BaseVariantOutput? ->

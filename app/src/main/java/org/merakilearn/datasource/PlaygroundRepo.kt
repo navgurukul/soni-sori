@@ -30,20 +30,10 @@ class PlaygroundRepo(
                 iconResource = R.drawable.ic_icon_typing,
             ),
             PlaygroundItemModel(
-                PlaygroundTypes.SCRATCH,
-                name = "Scratch",
-                iconResource = org.navgurukul.commonui.R.drawable.ic_scratch_cat,
-            ),
-            PlaygroundItemModel(
                 PlaygroundTypes.WEB_DEV_IDE,
                 name="HTML/CSS/JS",
                 iconResource = R.drawable.ic_web_icon,
             ),
-            // PlaygroundItemModel(
-            //     PlaygroundTypes.ARDUINO,
-            //     name="Arduino",
-            //     iconResource = R.drawable.arduino_logo,
-            // ),
         )
     }
 
