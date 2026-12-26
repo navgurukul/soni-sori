@@ -300,7 +300,9 @@ fun NeuGoApp(actions: Actions) {
             }
         }
         // The member screens are for members only. Signing out while on one falls back to Me.
-        val course = if (member && here[0] in memberScreens) content.course(MEMBER_COURSE) else null
+        // They name chapters in the app's language, not the one picked for reading courses, so this
+        // is `loaded`. These chapters have no Hindi names yet, so in Hindi they show in English.
+        val course = if (member && here[0] in memberScreens) loaded.course(MEMBER_COURSE) else null
         if (course != null) {
             val path = MemberPath(course, progress, mine.work, mine.siteDone)
             val chapter = here.getOrNull(1)?.let(course::chapter)
