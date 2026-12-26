@@ -510,13 +510,24 @@ fun MeTab(actions: Actions) {
         Title(stringResource(R.string.neugo_tab_me), size = 32)
         if (name == null) {
             Note(stringResource(R.string.neugo_me_optional), Modifier.testTag("me_signed_out"), size = 16f)
+            if (actions.referral().fromNeuGo) NeuGoAccountCard(R.string.neugo_me_from_link)
             MainButton(stringResource(R.string.neugo_me_sign_in), "me_sign_in") { actions.signIn() }
         } else {
             Card(Modifier.fillMaxWidth().testTag("me_signed_in"), gap = 4.dp) {
                 Label(stringResource(R.string.neugo_me_signed_in))
                 Txt(name, display(22.sp))
             }
+            // A NeuGo student who picked a personal account by mistake needs to know why the tab is missing.
+            if (!actions.isMember() && actions.referral().fromNeuGo) NeuGoAccountCard(R.string.neugo_me_wrong_account)
             TextLink(stringResource(R.string.neugo_me_sign_out), Modifier.testTag("me_sign_out")) { actions.signOut() }
         }
+    }
+}
+
+/** For people who installed from a NeuGo link: which account opens the NeuGo tab. */
+@Composable
+private fun NeuGoAccountCard(note: Int) {
+    Card(Modifier.fillMaxWidth().testTag("me_neugo_student"), color = NeuGo.pinkWash) {
+        Note(stringResource(note), color = NeuGo.ink, size = 15f)
     }
 }

@@ -34,14 +34,38 @@ class ProgressStore(context: Context) {
 
     fun read() = Progress(prefs.getStringSet(KEY_DONE, emptySet())!!.toSet())
 
-    fun markDone(pageId: String): Progress {
-        val next = read().done + pageId
+    fun markDone(pageId: String) = markDone(listOf(pageId))
+
+    // Locked: the website's answer can come while the learner finishes a page.
+    fun markDone(pageIds: Collection<String>): Progress = synchronized(Lock) {
+        val next = read().done + pageIds
         prefs.edit().putStringSet(KEY_DONE, next).apply()
+        Progress(next)
+    }
+
+    /**
+     * Two members can share a phone. When another [account] signs in, the pages of the shared course
+     * ([pageIds]) are put away for the last one and theirs are brought back. What was read before
+     * anyone signed in goes to the first who does. Other courses stay as they are.
+     */
+    fun switchTo(account: String, pageIds: Set<String>): Progress = synchronized(Lock) {
+        val last = prefs.getString(KEY_ACCOUNT, null)
+        val now = read()
+        if (last == account) return now
+        val edit = prefs.edit().putString(KEY_ACCOUNT, account)
+        if (last == null) {
+            edit.apply()
+            return now
+        }
+        val next = (now.done - pageIds) + prefs.getStringSet(KEY_AWAY + account, emptySet())!!
+        edit.putStringSet(KEY_AWAY + last, now.done intersect pageIds).remove(KEY_AWAY + account).putStringSet(KEY_DONE, next).apply()
         return Progress(next)
     }
 
-    private companion object {
+    private companion object Lock {
         // Never rename: learners' progress is stored under this key.
         const val KEY_DONE = "done_page_ids"
+        const val KEY_ACCOUNT = "account"
+        const val KEY_AWAY = "done_page_ids_"
     }
 }

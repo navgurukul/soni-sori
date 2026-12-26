@@ -32,7 +32,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,6 +55,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.merakilearn.R
@@ -67,11 +71,19 @@ import org.merakilearn.neugo.ContentStore
 import org.merakilearn.neugo.Course
 import org.merakilearn.neugo.CourseLang
 import org.merakilearn.neugo.CourseLangStore
+import org.merakilearn.neugo.GoogleAccount
+import org.merakilearn.neugo.Member
+import org.merakilearn.neugo.MemberData
+import org.merakilearn.neugo.MemberPath
+import org.merakilearn.neugo.MEMBER_COURSE
+import org.merakilearn.neugo.MemberSync
+import org.merakilearn.neugo.Referral
 import org.merakilearn.neugo.Progress
 import org.merakilearn.neugo.ProgressStore
 import org.merakilearn.neugo.RateRule
 import org.merakilearn.neugo.RenameNoteStore
 import org.merakilearn.neugo.RateStore
+import org.merakilearn.neugo.SyncState
 import org.merakilearn.core.events.NeuGoEvents
 import androidx.compose.runtime.LaunchedEffect
 import org.merakilearn.ui.onboarding.OnBoardingActivity
@@ -97,14 +109,28 @@ class NeuGoHomeActivity : AppCompatActivity() {
                 navigator.launchTypingApp(this, if (keys == null) Mode.Playground else Mode.Course(keys.toList(), id.orEmpty()))
             },
             userName = { userName },
+            isMember = { memberEmail != null },
+            memberEmail = { memberEmail },
+            resumed = { resumed },
+            referral = { Referral.parse(userRepo.installReferrer) },
             homeAsked = { homeAsked },
             signIn = { OnBoardingActivity.showLoginScreen(this) },
-            signOut = { lifecycleScope.launch { if (userRepo.logOut()) userName = null } },
+            signOut = {
+                lifecycleScope.launch {
+                    // Send what waits while we still can. With no internet it stays in their own file.
+                    withTimeoutOrNull(5000) { withMember { sync, course -> sync.sendWaiting(course) } }
+                    GoogleAccount.client(this@NeuGoHomeActivity).signOut()
+                    if (userRepo.logOut()) readUser()
+                }
+            },
             isInstalled = { pkg -> packageManager.getLaunchIntentForPackage(pkg) != null },
             openApp = { pkg -> packageManager.getLaunchIntentForPackage(pkg)?.let(::startActivity) },
             install = { pkg -> view("market://details?id=$pkg", "https://play.google.com/store/apps/details?id=$pkg") },
             video = { id -> view("vnd.youtube:$id", "https://www.youtube.com/watch?v=$id") },
             link = { url -> view(url) },
+            share = { text ->
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+            },
             rate = { view("market://details?id=$packageName", "https://play.google.com/store/apps/details?id=$packageName") },
         )
         setContent { NeuGoTheme { NeuGoApp(actions) } }
@@ -113,9 +139,33 @@ class NeuGoHomeActivity : AppCompatActivity() {
     /** The signed-in person's name, or null. Read again on every return, so signing in shows at once. */
     private var userName by mutableStateOf<String?>(null)
 
+    /** Their email when they signed in with a NeuGo or NavGurukul account, else null. */
+    private var memberEmail by mutableStateOf<String?>(null)
+
+    /** Goes up on every return to the app, which is when progress is shared with the website. */
+    private var resumed by mutableStateOf(0)
+
     override fun onResume() {
         super.onResume()
-        userName = if (userRepo.isUserLoggedIn()) userRepo.getCurrentUser()?.name.orEmpty() else null
+        readUser()
+        resumed++
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lifecycleScope.launch { withMember { sync, course -> sync.left(course) } }
+    }
+
+    private suspend fun withMember(use: suspend (MemberSync, Course) -> Unit) {
+        val email = memberEmail ?: return
+        val course = withContext(Dispatchers.IO) { ContentStore.load(applicationContext) }.course(MEMBER_COURSE) ?: return
+        use(MemberSync.of(this, email), course)
+    }
+
+    private fun readUser() {
+        val user = if (userRepo.isUserLoggedIn()) userRepo.getCurrentUser() else null
+        userName = if (userRepo.isUserLoggedIn()) user?.name.orEmpty() else null
+        memberEmail = user?.email?.takeIf(Member::isMember)
     }
 
     /** Goes up each time something asks for Home, for example a finished sign-in. */
@@ -163,6 +213,14 @@ class Actions(
     val typing: (keys: String?, lessonId: String?) -> Unit,
     /** The signed-in person's name; null when nobody is signed in. */
     val userName: () -> String?,
+    /** True when they are signed in with a NeuGo or NavGurukul account. */
+    val isMember: () -> Boolean,
+    /** That account's email; null when they are not a member. */
+    val memberEmail: () -> String?,
+    /** A count that goes up on every return to the app. */
+    val resumed: () -> Int,
+    /** The link this app was installed from. */
+    val referral: () -> Referral,
     /** A count that goes up when Home is asked for from outside these screens. */
     val homeAsked: () -> Int,
     val signIn: () -> Unit,
@@ -173,6 +231,8 @@ class Actions(
     val video: (youtubeId: String) -> Unit,
     /** Opens a link from a lesson in the browser. */
     val link: (url: String) -> Unit,
+    /** Offers text to the phone's other apps, such as WhatsApp or Gmail. */
+    val share: (text: String) -> Unit,
     /** Opens this app's page on Play, to rate it. */
     val rate: () -> Unit,
 )
@@ -192,12 +252,27 @@ fun NeuGoApp(actions: Actions) {
     var stack by rememberSaveable { mutableStateOf("home") }
     val rateStore = remember { RateStore(context) }
     var rate by remember { mutableStateOf(rateStore.read()) }
-    val signedIn = actions.userName() != null
+    val email = actions.memberEmail()
+    val member = email != null
+    val scope = rememberCoroutineScope()
+    val session = remember(email) { email?.let { MemberSync.of(context, it) } }
+    val mine by remember(session) { session?.data ?: MutableStateFlow(MemberData()) }.collectAsState()
+    val sync by remember(session) { session?.state ?: MutableStateFlow(SyncState.WAITING) }.collectAsState()
+    var centre by remember(session) { mutableStateOf(session?.centre) }
     val renameStore = remember { RenameNoteStore(context) }
     var showRename by remember { mutableStateOf(renameStore.shouldShow()) }
 
     val homeAsked = actions.homeAsked()
     LaunchedEffect(homeAsked) { if (homeAsked > 0) stack = "home" }
+
+    // Members only: their progress is shared with the NeuGo website. SyncRule says when.
+    val resumed = actions.resumed()
+    LaunchedEffect(session, pack != null, resumed) {
+        val course = pack?.course(MEMBER_COURSE)
+        if (session != null && course != null) session.arrived(course)
+        progress = store.read()
+    }
+    LaunchedEffect(mine) { progress = store.read() }
 
     val routes = stack.split("|")
     val here = routes.last().split("/")
@@ -224,11 +299,35 @@ fun NeuGoApp(actions: Actions) {
                 else -> go("app/${course.id}")
             }
         }
-        when (here[0]) {
+        // The member screens are for members only. Signing out while on one falls back to Me.
+        // They name chapters in the app's language, not the one picked for reading courses, so this
+        // is `loaded`. These chapters have no Hindi names yet, so in Hindi they show in English.
+        val course = if (member && here[0] in memberScreens) loaded.course(MEMBER_COURSE) else null
+        if (course != null) {
+            val path = MemberPath(course, progress, mine.work, mine.siteDone)
+            val chapter = here.getOrNull(1)?.let(course::chapter)
+            when {
+                here[0] == "work" && chapter != null -> WorkScreen(
+                    chapter, mine, sync, onBack = { back() },
+                    onSave = { session?.saveWork(chapter.id, it) },
+                    onRemove = { session?.removeWork(chapter.id) },
+                    onShare = actions.share,
+                )
+                here[0] == "work" -> WorkListScreen(path, mine, sync, onBack = { back() }) { go("work/${it.id}") }
+                else -> NeuGoTab(
+                    path, mine, sync, waiting = !mine.toSend(course, progress).isEmpty, centre ?: actions.referral().centre,
+                    onSignIn = actions.signIn, onCheck = { scope.launch { session?.checkNow(course) } },
+                    onRead = { go("page/${course.id}/${it.id}/${progress.resumeIndex(it)}") },
+                    onWork = { go("work") }, onWorkFor = { go("work/${it.id}") },
+                    onCentre = {
+                        centre = it
+                        session?.centre = it
+                    },
+                )
+            }
+        } else when (here[0]) {
             "play" -> PlaygroundTab(content, actions, onOpen = { open(it) })
-            "me" -> MeTab(actions)
-            // Signing out while here leaves nothing to show, so it falls back to Me.
-            "neugo" -> if (signedIn) NeuGoTab() else MeTab(actions)
+            "me", in memberScreens -> MeTab(actions)
             "course" -> content.course(here[1])?.let { course ->
                 CourseScreen(course, progress, lang, onLang, onBack = { back() }) { chapter -> go("page/${course.id}/${chapter.id}/${progress.resumeIndex(chapter)}") }
             }
@@ -242,7 +341,9 @@ fun NeuGoApp(actions: Actions) {
                         done = progress.isDone(chapter.pages[index]),
                         onDone = { page ->
                             if (!page.isQuiz && !progress.isDone(page)) NeuGoEvents.log(NeuGoEvents.LESSON_COMPLETE, course.id, chapter.id)
+                            val wasDone = progress.isDone(chapter)
                             progress = store.markDone(page.id)
+                            if (member && course.id == MEMBER_COURSE && !wasDone && progress.isDone(chapter)) session?.chapterRead()
                         },
                         onPrev = { swap("page/${course.id}/${chapter.id}/${index - 1}") },
                         onNext = { if (index + 1 < chapter.pages.size) swap("page/${course.id}/${chapter.id}/${index + 1}") else back() },
@@ -273,7 +374,7 @@ fun NeuGoApp(actions: Actions) {
                 Box(Modifier.fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, NeuGo.bg))))
                 Box(Modifier.fillMaxWidth().background(NeuGo.bg)) {
                     TabBar(
-                        Modifier, here[0], member = signedIn,
+                        Modifier, here[0], member = member,
                         onHome = { stack = "home" }, onPlay = { stack = "play" }, onMember = { stack = "neugo" }, onMe = { stack = "me" },
                     )
                 }
@@ -282,6 +383,8 @@ fun NeuGoApp(actions: Actions) {
         }
     }
 }
+
+private val memberScreens = setOf("neugo", "work")
 
 /** Home: the list of courses, every card the same size. */
 @Composable
@@ -390,7 +493,7 @@ private fun TabBar(
         val tabs = buildList {
             add(TabItem("home", R.drawable.ic_neugo_home, stringResource(R.string.neugo_home_tab_home), "tab_home", onHome))
             add(TabItem("play", R.drawable.ic_neugo_code, stringResource(R.string.neugo_tab_playground), "tab_playground", onPlay))
-            // The NeuGo tab is for signed-in people only (PRD 6.4).
+            // The NeuGo tab is for members only (PRD 6.4).
             if (member) add(TabItem("neugo", R.drawable.ic_neugo_spark, stringResource(R.string.neugo_tab_member), "tab_member", onMember))
             add(TabItem("me", R.drawable.ic_neugo_user, stringResource(R.string.neugo_tab_me), "tab_me", onMe))
         }

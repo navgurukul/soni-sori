@@ -28,6 +28,11 @@ android {
         versionName = BuildConfigVersions.versionName
         multiDexEnabled = true
 
+        // The NeuGo website, which members' progress is shared with (Tracker.kt). To try the app with
+        // a website running on this computer: -PtrackerUrl=http://10.0.2.2:5001/
+        val trackerUrl = project.findProperty("trackerUrl") ?: "https://main.d3jd1kav9v82mt.amplifyapp.com/"
+        buildConfigField("String", "TRACKER_URL", "\"$trackerUrl\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -142,6 +147,7 @@ dependencies {
     implementation(AndroidxDependencies.constraintLayout)
     implementation(AndroidxDependencies.legacyV4)
     implementation(AndroidxDependencies.preference)
+    implementation(AndroidxDependencies.work)
 
     // Koin for Kotlin
     implementation(KoinDependencies.koinAndroid)
