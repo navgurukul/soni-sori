@@ -67,6 +67,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.merakilearn.R
+import org.merakilearn.core.datasource.Config
 import org.merakilearn.core.navigator.MerakiNavigator
 import org.merakilearn.core.navigator.Mode
 import org.merakilearn.datasource.UserRepo
@@ -103,6 +104,7 @@ class NeuGoHomeActivity : AppCompatActivity() {
 
     private val navigator: MerakiNavigator by inject()
     private val userRepo: UserRepo by inject()
+    private val config: Config by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,6 +141,8 @@ class NeuGoHomeActivity : AppCompatActivity() {
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
             },
             rate = { view("market://details?id=$packageName", "https://play.google.com/store/apps/details?id=$packageName") },
+            // The same address the old Meraki profile screen opened; it can be changed without a release.
+            privacy = { navigator.openCustomTab(config.getValue(Config.PRIVACY_POLICY), this) },
         )
         setContent { NeuGoTheme { NeuGoApp(actions) } }
     }
@@ -242,6 +246,8 @@ class Actions(
     val share: (text: String) -> Unit,
     /** Opens this app's page on Play, to rate it. */
     val rate: () -> Unit,
+    /** Opens the privacy policy. */
+    val privacy: () -> Unit,
 )
 
 /**

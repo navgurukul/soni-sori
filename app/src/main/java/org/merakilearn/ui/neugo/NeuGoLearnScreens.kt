@@ -521,6 +521,8 @@ fun MeTab(actions: Actions) {
             if (!actions.isMember() && actions.referral().fromNeuGo) NeuGoAccountCard(R.string.neugo_me_wrong_account)
             TextLink(stringResource(R.string.neugo_me_sign_out), Modifier.testTag("me_sign_out")) { actions.signOut() }
         }
+        // For everyone, signed in or not.
+        TextLink(stringResource(R.string.neugo_me_privacy), Modifier.testTag("me_privacy")) { actions.privacy() }
     }
 }
 
