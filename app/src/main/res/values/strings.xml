@@ -163,6 +163,7 @@
     <string name="neugo_app_missing_note">Install it once. After that, this course opens the app directly.</string>
     <string name="neugo_app_install">Install from Play Store</string>
     <string name="neugo_not_now">Not now</string>
+    <string name="neugo_me_not_signed_in">Not signed in</string>
     <string name="neugo_me_optional">Signing in is optional. You can learn without it.</string>
     <string name="neugo_me_sign_in">Sign in with Google</string>
     <string name="neugo_me_signed_in">Signed in as</string>

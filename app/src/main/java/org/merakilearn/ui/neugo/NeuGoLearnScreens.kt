@@ -514,9 +514,20 @@ fun MeTab(actions: Actions) {
     ) {
         Title(stringResource(R.string.neugo_tab_me), size = 32)
         if (name == null) {
-            Note(stringResource(R.string.neugo_me_optional), Modifier.testTag("me_signed_out"), size = 16f)
+            // The same place the "Signed in as" card takes, saying plainly that nobody is signed in.
+            Card(Modifier.fillMaxWidth().testTag("me_signed_out"), padding = 22.dp, gap = 0.dp) {
+                Box(
+                    Modifier.align(Alignment.CenterHorizontally).size(64.dp).clip(CircleShape).background(NeuGo.blush),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(R.drawable.ic_neugo_user, NeuGo.brand, 28.dp) }
+                Spacer(Modifier.height(12.dp))
+                Txt(stringResource(R.string.neugo_me_not_signed_in), display(22.sp), Modifier.fillMaxWidth(), align = TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Note(stringResource(R.string.neugo_me_optional), Modifier.fillMaxWidth(), size = 15f, align = TextAlign.Center)
+                Spacer(Modifier.height(18.dp))
+                MainButton(stringResource(R.string.neugo_me_sign_in), "me_sign_in") { actions.signIn() }
+            }
             if (actions.referral().fromNeuGo) NeuGoAccountCard(R.string.neugo_me_from_link)
-            MainButton(stringResource(R.string.neugo_me_sign_in), "me_sign_in") { actions.signIn() }
         } else {
             Card(Modifier.fillMaxWidth().testTag("me_signed_in"), gap = 4.dp) {
                 Label(stringResource(R.string.neugo_me_signed_in))

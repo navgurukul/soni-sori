@@ -42,6 +42,7 @@
     <string name="neugo_app_missing_note">एक बार इंस्टॉल कर लें। उसके बाद यह कोर्स सीधे ऐप खोलेगा।</string>
     <string name="neugo_app_install">Play Store से इंस्टॉल करें</string>
     <string name="neugo_not_now">अभी नहीं</string>
+    <string name="neugo_me_not_signed_in">साइन इन नहीं किया है</string>
     <string name="neugo_me_optional">साइन इन करना ज़रूरी नहीं है। आप इसके बिना भी सीख सकते हैं।</string>
     <string name="neugo_me_sign_in">Google से साइन इन करें</string>
     <string name="neugo_me_signed_in">साइन इन हैं</string>

@@ -68,8 +68,8 @@ fun Title(text: String, modifier: Modifier = Modifier, size: Int = 30) =
 
 /** Quiet secondary text under a title. */
 @Composable
-fun Note(text: String, modifier: Modifier = Modifier, color: Color = NeuGo.muted, size: Float = 15f) =
-    Txt(text, sans(size.sp, lineHeight = (size * 1.4f).sp), modifier, color = color)
+fun Note(text: String, modifier: Modifier = Modifier, color: Color = NeuGo.muted, size: Float = 15f, align: TextAlign? = null) =
+    Txt(text, sans(size.sp, lineHeight = (size * 1.4f).sp), modifier, color = color, align = align)
 
 /** Ella's press feedback: the control sinks 2 points. No ripple. */
 @Composable
