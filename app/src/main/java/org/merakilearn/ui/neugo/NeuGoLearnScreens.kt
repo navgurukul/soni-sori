@@ -423,7 +423,7 @@ fun AppCourseScreen(course: Course, actions: Actions, onBack: () -> Unit) {
 fun PlaygroundTab(pack: ContentPack, actions: Actions, onOpen: (Course) -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 110.dp),
+            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column {
@@ -504,7 +504,7 @@ fun MeTab(actions: Actions) {
     val name = actions.userName()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 110.dp),
+            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Title(stringResource(R.string.neugo_tab_me), size = 32)

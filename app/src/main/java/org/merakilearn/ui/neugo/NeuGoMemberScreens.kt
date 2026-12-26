@@ -55,7 +55,7 @@ fun NeuGoTab(
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 110.dp),
+            .padding(start = Dims.gutter, end = Dims.gutter, top = 28.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column {
