@@ -143,7 +143,7 @@ class LoginFragment : Fragment() {
             if (it != null) {
                 backToNeuGo(signedIn = true)
             } else
-                toast(getString(R.string.email_already_used))
+                toast(getString(if (viewModel.signInRefused) R.string.email_already_used else R.string.unable_to_sign))
         })
     }
 
