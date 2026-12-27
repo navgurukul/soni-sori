@@ -151,6 +151,8 @@ private fun LangSwitch(langs: List<CourseLang>, chosen: CourseLang, onPick: (Cou
 fun PageScreen(
     course: Course, chapter: Chapter, index: Int, actions: Actions, lang: CourseLang, onLang: (CourseLang) -> Unit, done: Boolean,
     onBack: () -> Unit, onDone: (Page) -> Unit, onPrev: () -> Unit, onNext: () -> Unit,
+    /** Opens where a NeuGo student adds their work for this chapter. Null for everyone else. */
+    onWork: (() -> Unit)? = null,
 ) {
     val page = chapter.pages[index]
     val last = index == chapter.pages.lastIndex
@@ -176,6 +178,10 @@ fun PageScreen(
                     picked = id
                     onDone(page)
                 } else Lesson(page, actions, runnable = course.tryIn == "python", typing = course.tryIn == "typing")
+                if (page.task && onWork != null) MainButton(stringResource(R.string.neugo_work_add_yours), "add_work") {
+                    onDone(page)
+                    onWork()
+                }
             }
         }
       }

@@ -86,6 +86,23 @@ class ContentPackTest {
     }
 
     @Test
+    fun `a module that asks for work ends with its assessment, in every language`() {
+        val neugo = pack.course("neugo")!!
+        CourseLang.entries.flatMap { neugo.inLang(it).chapters }.forEach { chapter ->
+            val tasks = chapter.pages.filter { it.task }
+            if (MemberPath.asksForWork(chapter.id)) {
+                assertEquals(chapter.id, listOf("${chapter.id}-assessment"), tasks.map { it.id })
+                assertEquals(chapter.id, chapter.pages.lastIndex, chapter.taskIndex)
+            } else {
+                assertTrue(chapter.id, tasks.isEmpty())
+                assertEquals(-1, chapter.taskIndex)
+            }
+        }
+        assertEquals(15, neugo.pages.count { it.task })
+        assertTrue(pack.courses.filter { it.id != "neugo" }.flatMap { it.pages }.none { it.task })
+    }
+
+    @Test
     fun `links in the NeuGo modules sit inside their paragraph`() {
         val linked = CourseLang.entries.flatMap { pack.course("neugo")!!.inLang(it).pages }.flatMap { it.blocks }.filter { it.links.isNotEmpty() }
         assertTrue(linked.isNotEmpty())

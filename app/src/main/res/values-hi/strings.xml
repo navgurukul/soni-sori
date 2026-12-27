@@ -66,6 +66,8 @@
     <string name="neugo_work_private">लिंक सिर्फ़ इसी फ़ोन में सेव होते हैं। भेजने पर ही मेंटर को दिखते हैं।</string>
     <string name="neugo_work_add">जोड़ें</string>
     <string name="neugo_work_saved">सेव है</string>
+    <string name="neugo_work_add_yours">अपना काम जोड़ें</string>
+    <string name="neugo_work_see_task">देखें कि क्या बनाना है</string>
     <string name="neugo_work_how">अपनी फ़ाइल का लिंक यहाँ पेस्ट करें। फ़ाइल ऐसी रखें कि मेंटर उसे खोल सकें।</string>
     <string name="neugo_work_link">आपके काम का लिंक</string>
     <string name="neugo_work_link_wrong">यह वेब लिंक नहीं है। यह https://docs.google.com/… जैसा होना चाहिए।</string>

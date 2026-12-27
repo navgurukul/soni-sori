@@ -77,6 +77,16 @@ class MemberTest {
     }
 
     @Test
+    fun `saved work counts the assessment page as read, and nothing else`() {
+        val gmail = course.chapter("gmail")!!
+        val lessons = Progress(gmail.pages.filter { !it.task }.map { it.id }.toSet())
+        assertFalse(MemberPath(course, lessons, emptyMap()).isDone(gmail))
+        assertTrue(MemberPath(course, lessons, mapOf("gmail" to someWork)).isDone(gmail))
+        val oneLeft = Progress(gmail.pages.drop(1).map { it.id }.toSet())
+        assertFalse(MemberPath(course, oneLeft, mapOf("gmail" to someWork)).isDone(gmail))
+    }
+
+    @Test
     fun `everything done leaves nothing next`() {
         val ids = course.chapters.map { it.id }
         val path = MemberPath(course, read(*ids.toTypedArray()), ids.associateWith { someWork })
