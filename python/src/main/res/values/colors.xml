@@ -13,4 +13,12 @@
     <color name="run_text">#FFFFFF</color>
     <color name="typing_item_bg_color">#E9F4D9</color>
     <color name="python_item_bg_color">#FFFBEB</color>
+    <color name="explain_card">#F6F7FB</color>
+    <color name="explain_stroke">#D9DDE8</color>
+    <color name="explain_text">#1F2430</color>
+    <color name="explain_muted">#5B6475</color>
+    <color name="explain_bad">#C62828</color>
+    <color name="explain_bad_bg">#FDECEC</color>
+    <color name="explain_good">#1E7B3A</color>
+    <color name="explain_good_bg">#E8F5EC</color>
 </resources>
