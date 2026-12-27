@@ -16,6 +16,7 @@
     <queries>
         <package android:name="org.navgurukul.grammarpower" />
         <package android:name="org.navgurukul.wordpower" />
+        <package android:name="org.navgurukul.ellatutor" />
     </queries>
 
     <application

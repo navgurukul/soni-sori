@@ -459,7 +459,6 @@ fun PlaygroundTab(pack: ContentPack, actions: Actions, onOpen: (Course) -> Unit)
 /** Name on Play, and the app's id there. */
 private val otherApps = listOf(
     "Ella" to "org.navgurukul.ellatutor",
-    "Kagaz" to "org.navgurukul.kagaz",
 )
 
 @Composable
