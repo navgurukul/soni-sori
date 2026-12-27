@@ -331,6 +331,11 @@ fun NeuGoApp(actions: Actions) {
             when {
                 here[0] == "work" && chapter != null -> WorkScreen(
                     chapter, mine, sync, onBack = { back() },
+                    // The task is a page of the chapter. Coming from that page, going back shows it again.
+                    onTask = chapter.taskIndex.takeIf { it >= 0 }?.let { at ->
+                        val page = "page/${course.id}/${chapter.id}/$at"
+                        ({ if (stack.split("|").dropLast(1).lastOrNull() == page) back() else go(page) })
+                    },
                     onSave = { session?.saveWork(chapter.id, it) },
                     onRemove = { session?.removeWork(chapter.id) },
                     onShare = actions.share,
@@ -369,6 +374,7 @@ fun NeuGoApp(actions: Actions) {
                         },
                         onPrev = { swap("page/${course.id}/${chapter.id}/${index - 1}") },
                         onNext = { if (index + 1 < chapter.pages.size) swap("page/${course.id}/${chapter.id}/${index + 1}") else back() },
+                        onWork = if (member && course.id == MEMBER_COURSE) ({ go("work/${chapter.id}") }) else null,
                     )
                 }
             }

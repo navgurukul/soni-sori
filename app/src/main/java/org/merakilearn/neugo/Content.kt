@@ -54,7 +54,10 @@ data class Course(
 }
 
 @JsonClass(generateAdapter = true)
-data class Chapter(val id: String, val name: String, val pages: List<Page>)
+data class Chapter(val id: String, val name: String, val pages: List<Page>) {
+    /** Where the chapter's assessment is, or -1 when it has none. */
+    val taskIndex get() = pages.indexOfFirst { it.task }
+}
 
 /** One screen of a chapter: a lesson to read, or one quiz question. */
 @JsonClass(generateAdapter = true)
@@ -72,6 +75,8 @@ data class Page(
     val options: List<Option> = emptyList(),
     val correct: List<Int> = emptyList(),
     val why: String? = null,
+    /** True for a chapter's assessment: the work a NeuGo student makes and sends to their mentor. */
+    val task: Boolean = false,
 ) {
     val isQuiz get() = type == "quiz"
 }

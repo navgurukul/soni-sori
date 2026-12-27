@@ -190,6 +190,8 @@
     <string name="neugo_work_private">Links are saved on this phone only. Your mentor sees one when you share it.</string>
     <string name="neugo_work_add">Add</string>
     <string name="neugo_work_saved">Saved</string>
+    <string name="neugo_work_add_yours">Add your work</string>
+    <string name="neugo_work_see_task">See what to make</string>
     <string name="neugo_work_how">Paste the link to your file. Set the file so that your mentor can open it.</string>
     <string name="neugo_work_link">Link to your work</string>
     <string name="neugo_work_link_wrong">This is not a web link. It should look like https://docs.google.com/…</string>

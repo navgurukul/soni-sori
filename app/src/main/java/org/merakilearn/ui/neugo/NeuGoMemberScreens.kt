@@ -187,6 +187,8 @@ fun WorkListScreen(path: MemberPath, mine: MemberData, sync: SyncState, onBack: 
 fun WorkScreen(
     chapter: Chapter, mine: MemberData, sync: SyncState,
     onBack: () -> Unit, onSave: (Work) -> Unit, onRemove: () -> Unit, onShare: (String) -> Unit,
+    /** Opens the chapter's assessment. Null when the chapter has none. */
+    onTask: (() -> Unit)? = null,
 ) {
     val saved = mine.work[chapter.id]
     val onSite = saved != null && chapter.id !in mine.unsent
@@ -199,6 +201,7 @@ fun WorkScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         TopBar(chapter.name, stringResource(R.string.neugo_back), onBack)
+        if (onTask != null) TextLink(stringResource(R.string.neugo_work_see_task), Modifier.testTag("work_task"), color = NeuGo.brandDeep, onClick = onTask)
         Note(stringResource(R.string.neugo_work_how))
         Field(stringResource(R.string.neugo_work_link), link, "work_link", KeyboardType.Uri) { link = it; wrong = false }
         if (wrong) Note(stringResource(R.string.neugo_work_link_wrong), Modifier.testTag("work_wrong"), color = NeuGo.pinkDeep)

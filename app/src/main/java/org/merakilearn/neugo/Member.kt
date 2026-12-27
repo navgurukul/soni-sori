@@ -87,7 +87,14 @@ class MemberPath(
     fun chapters(level: Level) = level.chapterIds.mapNotNull(course::chapter)
 
     fun isDone(chapter: Chapter) =
-        chapter.id in siteDone || progress.isDone(chapter) && (!asksForWork(chapter.id) || chapter.id in work)
+        chapter.id in siteDone || isRead(chapter) && (!asksForWork(chapter.id) || chapter.id in work)
+
+    /**
+     * Every page read. A member who has saved their work knows the task, so the assessment page counts
+     * as read then: work saved before the app had these pages still finishes its chapter.
+     */
+    private fun isRead(chapter: Chapter) =
+        chapter.pages.isNotEmpty() && chapter.pages.all { progress.isDone(it) || it.task && chapter.id in work }
 
     fun doneIn(level: Level) = chapters(level).count(::isDone)
 
@@ -98,7 +105,7 @@ class MemberPath(
     val next get() = Level.entries.flatMap(::chapters).firstOrNull { !isDone(it) }
 
     /** True when [next] has been read and only its work is left. */
-    val nextIsWork get() = next?.let(progress::isDone) ?: false
+    val nextIsWork get() = next?.let(::isRead) ?: false
 
     companion object {
         private val readOnly = setOf("welcome", "culture", "culture-activities", "google-workspace")
