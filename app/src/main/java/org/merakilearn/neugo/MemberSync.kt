@@ -144,7 +144,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val users: UserRepo = KoinJavaComponent.get(UserRepo::class.java)
         val email = (if (users.isUserLoggedIn()) users.getCurrentUser()?.email else null)?.takeIf(Member::isMember)
         // Signed out: their work waits in their own file until they sign in again.
-        val course = email?.let { withContext(Dispatchers.IO) { ContentStore.load(applicationContext) }.course(MEMBER_COURSE) } ?: return Result.success()
+        val course = email?.let { withContext(Dispatchers.IO) { ContentStore.load(applicationContext) }.memberCourse } ?: return Result.success()
         val sent = MemberSync.of(applicationContext, email).sendWaiting(course)
         // After a few tries it is left for the next time the app is opened.
         return if (sent || runAttemptCount >= 5) Result.success() else Result.retry()
@@ -164,6 +164,3 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
     }
 }
-
-/** The course the member's level and work are about. */
-const val MEMBER_COURSE = "neugo"

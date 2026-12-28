@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +75,7 @@ import org.merakilearn.datasource.UserRepo
 import android.content.Context
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import org.merakilearn.neugo.Chapter
 import org.merakilearn.neugo.ContentPack
 import org.merakilearn.neugo.ContentRefresh
 import org.merakilearn.neugo.ContentStore
@@ -81,10 +83,10 @@ import org.merakilearn.neugo.Course
 import org.merakilearn.neugo.CourseLang
 import org.merakilearn.neugo.CourseLangStore
 import org.merakilearn.neugo.GoogleAccount
+import org.merakilearn.neugo.Level
 import org.merakilearn.neugo.Member
 import org.merakilearn.neugo.MemberData
 import org.merakilearn.neugo.MemberPath
-import org.merakilearn.neugo.MEMBER_COURSE
 import org.merakilearn.neugo.MemberSync
 import org.merakilearn.neugo.Referral
 import org.merakilearn.neugo.Progress
@@ -170,7 +172,7 @@ class NeuGoHomeActivity : AppCompatActivity() {
 
     private suspend fun withMember(use: suspend (MemberSync, Course) -> Unit) {
         val email = memberEmail ?: return
-        val course = withContext(Dispatchers.IO) { ContentStore.load(applicationContext) }.course(MEMBER_COURSE) ?: return
+        val course = withContext(Dispatchers.IO) { ContentStore.load(applicationContext) }.memberCourse ?: return
         use(MemberSync.of(this, email), course)
     }
 
@@ -285,7 +287,7 @@ fun NeuGoApp(actions: Actions) {
     // Members only: their progress is shared with the NeuGo website. SyncRule says when.
     val resumed = actions.resumed()
     LaunchedEffect(session, pack != null, resumed) {
-        val course = pack?.course(MEMBER_COURSE)
+        val course = pack?.memberCourse
         if (session != null && course != null) session.arrived(course)
         progress = store.read()
     }
@@ -328,16 +330,17 @@ fun NeuGoApp(actions: Actions) {
         // The member screens are for members only. Signing out while on one falls back to Me.
         // They name chapters in the app's language, not the one picked for reading courses, so this
         // is `loaded`. These chapters have no Hindi names yet, so in Hindi they show in English.
-        val course = if (member && here[0] in memberScreens) loaded.course(MEMBER_COURSE) else null
+        val course = if (member && here[0] in memberScreens) loaded.memberCourse else null
         if (course != null) {
             val path = MemberPath(course, progress, mine.work, mine.siteDone)
             val chapter = here.getOrNull(1)?.let(course::chapter)
+            fun page(of: Chapter, index: Int) = "page/${loaded.courseWith(of.id)?.id}/${of.id}/$index"
             when {
                 here[0] == "work" && chapter != null -> WorkScreen(
                     chapter, mine, sync, onBack = { back() },
                     // The task is a page of the chapter. Coming from that page, going back shows it again.
                     onTask = chapter.taskIndex.takeIf { it >= 0 }?.let { at ->
-                        val page = "page/${course.id}/${chapter.id}/$at"
+                        val page = page(chapter, at)
                         ({ if (stack.split("|").dropLast(1).lastOrNull() == page) back() else go(page) })
                     },
                     onSave = { session?.saveWork(chapter.id, it) },
@@ -348,7 +351,7 @@ fun NeuGoApp(actions: Actions) {
                 else -> NeuGoTab(
                     path, mine, sync, waiting = !mine.toSend(course, progress).isEmpty, centre ?: actions.referral().centre,
                     onSignIn = actions.signIn, onCheck = { scope.launch { session?.checkNow(course) } },
-                    onRead = { go("page/${course.id}/${it.id}/${progress.resumeIndex(it)}") },
+                    onRead = { go(page(it, progress.resumeIndex(it))) },
                     onWork = { go("work") }, onWorkFor = { go("work/${it.id}") },
                     onCentre = {
                         centre = it
@@ -374,11 +377,11 @@ fun NeuGoApp(actions: Actions) {
                             if (!page.isQuiz && !progress.isDone(page)) NeuGoEvents.log(NeuGoEvents.LESSON_COMPLETE, course.id, chapter.id)
                             val wasDone = progress.isDone(chapter)
                             progress = store.markDone(page.id)
-                            if (member && course.id == MEMBER_COURSE && !wasDone && progress.isDone(chapter)) session?.chapterRead()
+                            if (member && Level.has(chapter.id) && !wasDone && progress.isDone(chapter)) session?.chapterRead()
                         },
                         onPrev = { swap("page/${course.id}/${chapter.id}/${index - 1}") },
                         onNext = { if (index + 1 < chapter.pages.size) swap("page/${course.id}/${chapter.id}/${index + 1}") else back() },
-                        onWork = if (member && course.id == MEMBER_COURSE) ({ go("work/${chapter.id}") }) else null,
+                        onWork = if (member && Level.has(chapter.id)) ({ go("work/${chapter.id}") }) else null,
                     )
                 }
             }
@@ -488,7 +491,7 @@ private fun CourseCard(course: Course, index: Int, progress: Progress, onClick: 
             Column(Modifier.weight(1f)) {
                 Label(
                     if (course.opensApp) stringResource(R.string.neugo_course_videos)
-                    else stringResource(R.string.neugo_course_label, course.chapters.size),
+                    else pluralStringResource(R.plurals.neugo_course_label, course.chapters.size, course.chapters.size),
                     color = NeuGo.white,
                 )
                 Txt(course.name, display(25.sp, lineHeight = 29.sp), color = NeuGo.white)

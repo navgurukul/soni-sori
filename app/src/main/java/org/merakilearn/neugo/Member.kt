@@ -67,6 +67,11 @@ enum class Level(val letter: String?, val chapterIds: List<String>) {
     ),
     C("C", listOf("canva", "canva-ai")),
     D("D", listOf("ai-tools"));
+
+    companion object {
+        /** True for a chapter the levels count, which is one that is shared with the website. */
+        fun has(chapterId: String) = entries.any { chapterId in it.chapterIds }
+    }
 }
 
 /** Work a member saved for a chapter: a link to it, and a note for the mentor if they wrote one. */

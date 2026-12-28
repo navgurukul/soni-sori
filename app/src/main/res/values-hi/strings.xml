@@ -8,7 +8,10 @@
     <string name="neugo_tab_me">मैं</string>
     <string name="neugo_back">पीछे</string>
     <string name="neugo_course">कोर्स</string>
-    <string name="neugo_course_label">कोर्स · %1$d चैप्टर</string>
+    <plurals name="neugo_course_label">
+        <item quantity="one">कोर्स · %1$d चैप्टर</item>
+        <item quantity="other">कोर्स · %1$d चैप्टर</item>
+    </plurals>
     <string name="neugo_course_videos">कोर्स · वीडियो</string>
     <string name="neugo_course_next">अगला: %1$s</string>
     <string name="neugo_course_done">पूरा हुआ</string>

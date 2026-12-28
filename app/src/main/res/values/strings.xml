@@ -129,7 +129,10 @@
     <string name="neugo_tab_me">Me</string>
     <string name="neugo_back">Back</string>
     <string name="neugo_course">Course</string>
-    <string name="neugo_course_label">Course · %1$d chapters</string>
+    <plurals name="neugo_course_label">
+        <item quantity="one">Course · %1$d chapter</item>
+        <item quantity="other">Course · %1$d chapters</item>
+    </plurals>
     <string name="neugo_course_videos">Course · Videos</string>
     <string name="neugo_course_next">Next: %1$s</string>
     <string name="neugo_course_done">Finished</string>

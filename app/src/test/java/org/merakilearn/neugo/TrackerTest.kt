@@ -10,7 +10,7 @@ import org.junit.Test
 
 class TrackerTest {
 
-    private val course = ContentStore.parse(File("src/main/assets/neugo/content.json").readText()).course("neugo")!!
+    private val course = ContentStore.parse(File("src/main/assets/neugo/content.json").readText()).memberCourse!!
     private val nothing = TrackerUpdate(emptyList(), emptyList())
     private val link = "https://docs.google.com/x"
     private fun read(vararg chapters: String) = Progress(chapters.flatMap { id -> course.chapter(id)!!.pages.map { it.id } }.toSet())

@@ -15,6 +15,19 @@ import com.squareup.moshi.Moshi
 @JsonClass(generateAdapter = true)
 data class ContentPack(val version: Int, val courses: List<Course>) {
     fun course(id: String) = courses.firstOrNull { it.id == id }
+
+    /** The course a chapter is read in. */
+    fun courseWith(chapterId: String) = courses.firstOrNull { it.chapter(chapterId) != null }
+
+    /**
+     * The chapters of the NeuGo levels as one course, in the levels' order, whichever courses they
+     * are read in. A member's level, work and shared progress are about these, so chapters can move
+     * between courses without touching them. Its id opens no course. Null when the pack has none.
+     */
+    val memberCourse: Course? by lazy {
+        val chapters = Level.entries.flatMap { it.chapterIds }.mapNotNull { id -> courseWith(id)?.chapter(id) }
+        if (chapters.isEmpty()) null else Course(id = "member", name = "NeuGo", kind = "lessons", chapters = chapters)
+    }
 }
 
 @JsonClass(generateAdapter = true)
@@ -81,11 +94,14 @@ data class Page(
     val isQuiz get() = type == "quiz"
 }
 
-/** A piece of a lesson. t: h (heading), p (text), code, img, video (YouTube id), table. */
 /** A link in a paragraph: the letters from [s] up to [e] open [url]. */
 @JsonClass(generateAdapter = true)
 data class Link(val s: Int, val e: Int, val url: String)
 
+/**
+ * A piece of a lesson. t: h (heading), p (text), code, img, video (YouTube id), table, app (another
+ * app of ours: its name in v, its id on Play in id, what it is for in alt).
+ */
 @JsonClass(generateAdapter = true)
 data class Block(
     val t: String,
