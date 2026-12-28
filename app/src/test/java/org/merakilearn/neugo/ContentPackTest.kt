@@ -97,7 +97,7 @@ class ContentPackTest {
 
     @Test
     fun `the English lesson opens our own apps`() {
-        listOf(CourseLang.ENGLISH, CourseLang.MARATHI).forEach { lang ->
+        CourseLang.entries.forEach { lang ->
             val apps = chapters(lang).flatMap { it.pages }.first { it.id == "ai-tools-english-learning-and-speaking-practice" }.blocks.filter { it.t == "app" }
             assertEquals(listOf("Ella", "Grammar Power", "Word Power"), apps.map { it.v })
             assertEquals(listOf("org.navgurukul.ellatutor", "org.navgurukul.grammarpower", "org.navgurukul.wordpower"), apps.map { it.id })
@@ -144,15 +144,24 @@ class ContentPackTest {
     }
 
     @Test
-    fun `all of NeuGo is in Marathi, and what is not in Hinglish yet stays in English`() {
-        neugo.forEach { assertTrue(it.id, CourseLang.MARATHI in it.langs() && !it.isPartial(CourseLang.MARATHI)) }
-        val induction = pack.course("neugo-induction")!!
-        assertTrue(induction.isPartial(CourseLang.HINGLISH))
-        assertEquals(CourseLang.entries.toList(), induction.langs("induction"))
-        // Courses with nothing in Hinglish do not offer it.
+    fun `all of NeuGo is in every language`() {
+        (CourseLang.entries - CourseLang.ENGLISH).forEach { lang ->
+            neugo.forEach {
+                assertTrue(it.id, lang in it.langs() && !it.isPartial(lang))
+                assertTrue(it.id, it.inLang(lang).chapters.none { chapter -> chapter == it.chapter(chapter.id) })
+            }
+        }
+    }
+
+    @Test
+    fun `a module not written in a language yet stays in English`() {
         val digital = pack.course("digital-literacy")!!
-        assertEquals(listOf(CourseLang.ENGLISH, CourseLang.MARATHI), digital.langs())
-        assertEquals(digital.chapter("gmail"), digital.inLang(CourseLang.HINGLISH).chapter("gmail"))
+        val some = digital.copy(translations = mapOf("hinglish" to digital.translations["hinglish"]!!.filter { it.id != "gmail" }))
+        assertTrue(some.isPartial(CourseLang.HINGLISH))
+        assertEquals(listOf(CourseLang.ENGLISH), some.langs("gmail"))
+        assertEquals(digital.chapter("gmail"), some.inLang(CourseLang.HINGLISH).chapter("gmail"))
+        // A language nothing is written in is not offered at all.
+        assertEquals(listOf(CourseLang.ENGLISH), digital.copy(translations = emptyMap()).langs())
         CourseLang.entries.flatMap(::chapters).flatMap { it.pages }.forEach { assertTrue(it.id, !it.title.isNullOrBlank() && it.blocks.isNotEmpty()) }
     }
 

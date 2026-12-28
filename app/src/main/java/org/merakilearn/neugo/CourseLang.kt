@@ -5,6 +5,7 @@ import android.content.Context
 /** A language a course can be read in. [id] is its key in the content pack; [label] is the language's own name. */
 enum class CourseLang(val id: String, val label: String) {
     ENGLISH("en", "English"),
+    HINDI("hi", "हिंदी"),
     MARATHI("mr", "मराठी"),
     HINGLISH("hinglish", "Hinglish");
 
