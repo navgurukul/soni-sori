@@ -266,6 +266,10 @@ private fun LessonBlock(b: Block, actions: Actions, runnable: Boolean) {
         )
         "video" -> b.id?.let { Video(it.trim(), actions) }
         "table" -> Table(b)
+        "app" -> b.id?.let { pkg ->
+            val installed = actions.isInstalled(pkg)
+            AppRow(pkg.substringAfterLast('.'), b.v.orEmpty(), installed, 0, about = b.alt) { if (installed) actions.openApp(pkg) else actions.install(pkg) }
+        }
     }
 }
 
@@ -462,7 +466,7 @@ private val otherApps = listOf(
 )
 
 @Composable
-private fun AppRow(id: String, name: String, installed: Boolean, index: Int, onClick: () -> Unit) {
+private fun AppRow(id: String, name: String, installed: Boolean, index: Int, about: String? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Row(
         Modifier.fillMaxWidth().testTag("app_$id").press(onClick = onClick).clip(shape).background(NeuGo.white)
@@ -474,7 +478,7 @@ private fun AppRow(id: String, name: String, installed: Boolean, index: Int, onC
         }
         Column(Modifier.weight(1f)) {
             Txt(name, display(18.sp, lineHeight = 22.sp))
-            Note(stringResource(if (installed) R.string.neugo_on_phone else R.string.neugo_not_on_phone), size = 14f)
+            Note(about ?: stringResource(if (installed) R.string.neugo_on_phone else R.string.neugo_not_on_phone), size = 14f)
         }
         if (installed) Pill(stringResource(R.string.neugo_open))
         else Pill(stringResource(R.string.neugo_install), Modifier.border(1.5.dp, NeuGo.brand, CircleShape), bg = NeuGo.white, fg = NeuGo.brandDeep)

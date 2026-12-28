@@ -2,6 +2,7 @@ package org.merakilearn.neugo
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -71,14 +72,43 @@ class ContentPackTest {
         linked.forEach { b -> b.links.forEach { assertTrue(b.v, it.s < it.e && it.e <= b.v!!.length && it.url.startsWith("http")) } }
     }
 
+    /** NeuGo's own courses: the nineteen modules, by what they teach. */
+    private val neugo = listOf("neugo-induction", "digital-literacy", "data-literacy", "design", "ai-literacy").map { pack.course(it)!! }
+    private fun chapters(lang: CourseLang) = neugo.flatMap { it.inLang(lang).chapters }
+
     @Test
-    fun `NeuGo's nineteen modules are there, in order, with their pictures in the app`() {
-        val neugo = pack.course("neugo")!!
-        assertEquals(19, neugo.chapters.size)
-        assertEquals("welcome", neugo.chapters.first().id)
-        assertEquals("ai-tools", neugo.chapters.last().id)
+    fun `the nineteen NeuGo modules are in five courses, each in one`() {
+        assertEquals(listOf(4, 10, 2, 2, 1), neugo.map { it.chapters.size })
+        assertEquals(listOf("google-sheets", "google-forms"), pack.course("data-literacy")!!.chapters.map { it.id })
+        assertEquals(Level.entries.flatMap { it.chapterIds }.sorted(), neugo.flatMap { it.chapters }.map { it.id }.sorted())
+    }
+
+    @Test
+    fun `a member's chapters are found in whichever course they are`() {
+        val member = pack.memberCourse!!
+        assertEquals(Level.entries.flatMap { it.chapterIds }, member.chapters.map { it.id })
+        assertEquals("data-literacy", pack.courseWith("google-forms")!!.id)
+        assertNull(pack.courseWith("nothing"))
+        // The server may still send them as one course.
+        val asOne = pack.copy(courses = listOf(Course("neugo", "NeuGo courses", "lessons", chapters = neugo.flatMap { it.chapters })))
+        assertEquals(member.chapters, asOne.memberCourse!!.chapters)
+        assertNull(pack.copy(courses = listOf(pack.course("python")!!)).memberCourse)
+    }
+
+    @Test
+    fun `the English lesson opens our own apps`() {
+        listOf(CourseLang.ENGLISH, CourseLang.MARATHI).forEach { lang ->
+            val apps = chapters(lang).flatMap { it.pages }.first { it.id == "ai-tools-english-learning-and-speaking-practice" }.blocks.filter { it.t == "app" }
+            assertEquals(listOf("Ella", "Grammar Power", "Word Power"), apps.map { it.v })
+            assertEquals(listOf("org.navgurukul.ellatutor", "org.navgurukul.grammarpower", "org.navgurukul.wordpower"), apps.map { it.id })
+            assertTrue(apps.none { it.alt.isNullOrBlank() })
+        }
+    }
+
+    @Test
+    fun `the NeuGo modules have their pictures in the app`() {
         val assets = listOf("src/main/assets/", "app/src/main/assets/").map(::File).first { it.exists() }
-        CourseLang.entries.flatMap { neugo.inLang(it).chapters }.forEach { chapter ->
+        CourseLang.entries.flatMap(::chapters).forEach { chapter ->
             val pictures = chapter.pages.flatMap { it.blocks }.filter { it.t == "img" }
             assertTrue(chapter.id, pictures.isNotEmpty())
             pictures.forEach { assertTrue(it.url, File(assets, it.url!!.removePrefix("file:///android_asset/")).exists()) }
@@ -87,8 +117,7 @@ class ContentPackTest {
 
     @Test
     fun `a module that asks for work ends with its assessment, in every language`() {
-        val neugo = pack.course("neugo")!!
-        CourseLang.entries.flatMap { neugo.inLang(it).chapters }.forEach { chapter ->
+        CourseLang.entries.flatMap(::chapters).forEach { chapter ->
             val tasks = chapter.pages.filter { it.task }
             if (MemberPath.asksForWork(chapter.id)) {
                 assertEquals(chapter.id, listOf("${chapter.id}-assessment"), tasks.map { it.id })
@@ -98,32 +127,33 @@ class ContentPackTest {
                 assertEquals(-1, chapter.taskIndex)
             }
         }
-        assertEquals(15, neugo.pages.count { it.task })
-        assertTrue(pack.courses.filter { it.id != "neugo" }.flatMap { it.pages }.none { it.task })
+        assertEquals(15, neugo.flatMap { it.pages }.count { it.task })
+        assertTrue((pack.courses - neugo.toSet()).flatMap { it.pages }.none { it.task })
     }
 
     @Test
     fun `links in the NeuGo modules sit inside their paragraph`() {
-        val linked = CourseLang.entries.flatMap { pack.course("neugo")!!.inLang(it).pages }.flatMap { it.blocks }.filter { it.links.isNotEmpty() }
+        val linked = CourseLang.entries.flatMap(::chapters).flatMap { it.pages }.flatMap { it.blocks }.filter { it.links.isNotEmpty() }
         assertTrue(linked.isNotEmpty())
         linked.forEach { b -> b.links.forEach { assertTrue(b.v, it.s < it.e && it.e <= b.v!!.length && it.url.startsWith("http")) } }
     }
 
     @Test
     fun `a page keeps its id in every language, so progress survives a change of language`() {
-        val neugo = pack.course("neugo")!!
-        CourseLang.entries.forEach { lang -> assertEquals(lang.id, neugo.pages.map { it.id }, neugo.inLang(lang).pages.map { it.id }) }
+        CourseLang.entries.forEach { lang -> assertEquals(lang.id, neugo.flatMap { it.pages }.map { it.id }, chapters(lang).flatMap { it.pages }.map { it.id }) }
     }
 
     @Test
     fun `all of NeuGo is in Marathi, and what is not in Hinglish yet stays in English`() {
-        val neugo = pack.course("neugo")!!
-        assertFalse(neugo.isPartial(CourseLang.MARATHI))
-        assertTrue(neugo.isPartial(CourseLang.HINGLISH))
-        assertEquals(CourseLang.entries.toList(), neugo.langs("induction"))
-        assertEquals(listOf(CourseLang.ENGLISH, CourseLang.MARATHI), neugo.langs("gmail"))
-        assertEquals(neugo.chapter("gmail"), neugo.inLang(CourseLang.HINGLISH).chapter("gmail"))
-        CourseLang.entries.flatMap { neugo.inLang(it).pages }.forEach { assertTrue(it.id, !it.title.isNullOrBlank() && it.blocks.isNotEmpty()) }
+        neugo.forEach { assertTrue(it.id, CourseLang.MARATHI in it.langs() && !it.isPartial(CourseLang.MARATHI)) }
+        val induction = pack.course("neugo-induction")!!
+        assertTrue(induction.isPartial(CourseLang.HINGLISH))
+        assertEquals(CourseLang.entries.toList(), induction.langs("induction"))
+        // Courses with nothing in Hinglish do not offer it.
+        val digital = pack.course("digital-literacy")!!
+        assertEquals(listOf(CourseLang.ENGLISH, CourseLang.MARATHI), digital.langs())
+        assertEquals(digital.chapter("gmail"), digital.inLang(CourseLang.HINGLISH).chapter("gmail"))
+        CourseLang.entries.flatMap(::chapters).flatMap { it.pages }.forEach { assertTrue(it.id, !it.title.isNullOrBlank() && it.blocks.isNotEmpty()) }
     }
 
     @Test

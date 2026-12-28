@@ -9,7 +9,7 @@ import org.junit.Test
 
 class MemberTest {
 
-    private val course = ContentStore.parse(File("src/main/assets/neugo/content.json").readText()).course("neugo")!!
+    private val course = ContentStore.parse(File("src/main/assets/neugo/content.json").readText()).memberCourse!!
     private fun read(vararg chapters: String) = Progress(chapters.flatMap { id -> course.chapter(id)!!.pages.map { it.id } }.toSet())
     private val someWork = Work("https://docs.google.com/x")
 
