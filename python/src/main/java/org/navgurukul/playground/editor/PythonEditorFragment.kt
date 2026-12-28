@@ -459,10 +459,13 @@ class PythonEditorFragment : BaseFragment() {
             }
         })
 
-        val label = root.findViewById<TextView>(R.id.tvExplainLabel)
-        label.text = if (explanation.line != null) {
-            getString(R.string.explain_what_went_wrong) + " · " + getString(R.string.explain_line, explanation.line)
-        } else getString(R.string.explain_what_went_wrong)
+        // The fixed words come with the explanation, so the whole card is in the learner's reading language.
+        val labels = explanation.labels
+        root.findViewById<TextView>(R.id.tvExplainLabel).text =
+            if (labels.line != null) labels.heading + " · " + labels.line else labels.heading
+        root.findViewById<TextView>(R.id.tvExplainFixLabel).text = labels.fix
+        root.findViewById<TextView>(R.id.tvExplainWrongLabel).text = labels.wrong
+        root.findViewById<TextView>(R.id.tvExplainRightLabel).text = labels.right
         root.findViewById<TextView>(R.id.tvExplainTitle).text = explanation.title
         root.findViewById<TextView>(R.id.tvExplainWhat).text = explanation.what
         root.findViewById<TextView>(R.id.tvExplainFix).text = explanation.fix
