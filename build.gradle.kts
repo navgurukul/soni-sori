@@ -7,7 +7,6 @@ buildscript {
     }
 //    plugins {
 //        id(Plugins.gms) version("4.2.2") apply(false)
-//        id(Plugins.perf) version("1.4.2") apply(false)
 //    }
     dependencies {
         classpath(Classpath.gradle)
@@ -19,7 +18,6 @@ buildscript {
         classpath(Classpath.googleServices)
         classpath(Classpath.firebaseCrashlytics)
         //classpath(Classpath.realm)
-        classpath(Classpath.firebasePerf)
         classpath(Classpath.benManes)
 
         // NOTE: Do not place your application dependencies here; they belong
