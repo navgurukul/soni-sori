@@ -166,7 +166,28 @@ class ContentPackTest {
     }
 
     @Test
-    fun `Python and Typing are in English only, so they offer no choice of language`() {
-        listOf("python", "typing").forEach { assertEquals(listOf(CourseLang.ENGLISH), pack.course(it)!!.langs()) }
+    fun `Python is in English only, so it offers no choice of language`() {
+        assertEquals(listOf(CourseLang.ENGLISH), pack.course("python")!!.langs())
+    }
+
+    @Test
+    fun `all of Typing is in every language, with the same pages and the same keys to practise`() {
+        val typing = pack.course("typing")!!
+        CourseLang.entries.forEach { lang ->
+            val pages = typing.inLang(lang).pages
+            assertTrue(lang.id, lang in typing.langs() && !typing.isPartial(lang))
+            assertEquals(lang.id, typing.pages.map { it.id to it.keys }, pages.map { it.id to it.keys })
+            pages.forEach { assertTrue("${lang.id} ${it.id}", !it.title.isNullOrBlank() && it.blocks.isNotEmpty()) }
+            if (lang != CourseLang.ENGLISH) {
+                pages.zip(typing.pages).forEach { (own, english) -> assertTrue("${lang.id} ${own.id}", own.blocks != english.blocks) }
+            }
+        }
+    }
+
+    @Test
+    fun `typing lessons keep a space between a key and the word beside it`() {
+        // The words once ran together, as in "use ofkeysfandj".
+        val glued = Regex("[a-z]keys|keys[a-z0-9;]|keqys")
+        pack.course("typing")!!.pages.flatMap { it.blocks }.forEach { assertTrue(it.v, !glued.containsMatchIn(it.v!!)) }
     }
 }
