@@ -62,6 +62,14 @@ class ProgressStore(context: Context) {
         return Progress(next)
     }
 
+    /** Forgets what [account] has read, when they delete their account. Others who share the phone keep theirs. */
+    fun forget(account: String) = synchronized(Lock) {
+        val edit = prefs.edit().remove(KEY_AWAY + account)
+        val last = prefs.getString(KEY_ACCOUNT, null)
+        if (last == null || last == account) edit.remove(KEY_DONE).remove(KEY_ACCOUNT)
+        edit.commit()
+    }
+
     private companion object Lock {
         // Never rename: learners' progress is stored under this key.
         const val KEY_DONE = "done_page_ids"

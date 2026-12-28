@@ -87,6 +87,7 @@ import org.merakilearn.neugo.Level
 import org.merakilearn.neugo.Member
 import org.merakilearn.neugo.MemberData
 import org.merakilearn.neugo.MemberPath
+import org.merakilearn.neugo.DeleteResult
 import org.merakilearn.neugo.MemberSync
 import org.merakilearn.neugo.Referral
 import org.merakilearn.neugo.Progress
@@ -134,6 +135,15 @@ class NeuGoHomeActivity : AppCompatActivity() {
                     GoogleAccount.client(this@NeuGoHomeActivity).signOut()
                     if (userRepo.logOut()) readUser()
                 }
+            },
+            deleteAccount = {
+                val result = memberEmail?.let { MemberSync.of(this, it).deleteAccount() } ?: DeleteResult.SIGN_IN_AGAIN
+                if (result == DeleteResult.DONE) {
+                    // Google forgets that this app was allowed in, then the app signs out as usual.
+                    GoogleAccount.client(this).revokeAccess()
+                    if (userRepo.logOut()) readUser()
+                }
+                result
             },
             isInstalled = { pkg -> packageManager.getLaunchIntentForPackage(pkg) != null },
             openApp = { pkg -> packageManager.getLaunchIntentForPackage(pkg)?.let(::startActivity) },
@@ -239,6 +249,8 @@ class Actions(
     val homeAsked: () -> Int,
     val signIn: () -> Unit,
     val signOut: () -> Unit,
+    /** Deletes a member's NeuGo account and data, on the website and here, and signs them out. */
+    val deleteAccount: suspend () -> DeleteResult,
     val isInstalled: (pkg: String) -> Boolean,
     val openApp: (pkg: String) -> Unit,
     val install: (pkg: String) -> Unit,
@@ -279,6 +291,9 @@ fun NeuGoApp(actions: Actions) {
     val sync by remember(session) { session?.state ?: MutableStateFlow(SyncState.WAITING) }.collectAsState()
     var centre by remember(session) { mutableStateOf(session?.centre) }
     val renameStore = remember { RenameNoteStore(context) }
+    // Says so on Me once, after an account was deleted. Signing in again clears it.
+    var deleted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(member) { if (member) deleted = false }
     var showRename by remember { mutableStateOf(renameStore.shouldShow()) }
 
     val homeAsked = actions.homeAsked()
@@ -361,7 +376,11 @@ fun NeuGoApp(actions: Actions) {
             }
         } else when (here[0]) {
             "play" -> PlaygroundTab(content, actions, onOpen = { open(it) })
-            "me", in memberScreens -> MeTab(actions)
+            "me", in memberScreens -> MeTab(actions, deleted) { go("delete") }
+            "delete" -> if (member) DeleteAccountScreen(actions, onBack = { back() }) {
+                deleted = true
+                stack = "me"
+            } else MeTab(actions, deleted) { }
             "course" -> content.course(here[1])?.let { course ->
                 CourseScreen(course, progress, lang, onLang, onBack = { back() }) { chapter -> go("page/${course.id}/${chapter.id}/${progress.resumeIndex(chapter)}") }
             }

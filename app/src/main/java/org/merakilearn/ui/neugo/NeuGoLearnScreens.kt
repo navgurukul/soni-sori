@@ -1,5 +1,9 @@
 package org.merakilearn.ui.neugo
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import org.merakilearn.neugo.DeleteResult
 import android.util.Log
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -512,7 +516,7 @@ private fun PlayTile(name: String, label: String, icon: Int, bg: Color, lip: Col
  * The NeuGo member part has its own tab (NeuGoMemberScreens.kt); referral links and batches are not built yet.
  */
 @Composable
-fun MeTab(actions: Actions) {
+fun MeTab(actions: Actions, deleted: Boolean, onDelete: () -> Unit) {
     val name = actions.userName()
     // At least as tall as the screen, so the version line rests at the bottom; taller content scrolls.
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -522,6 +526,7 @@ fun MeTab(actions: Actions) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Title(stringResource(R.string.neugo_tab_me), size = 32)
+        if (deleted) Card(Modifier.fillMaxWidth().testTag("me_deleted"), color = NeuGo.blush) { Txt(stringResource(R.string.neugo_delete_done), sans(16.sp, lineHeight = 22.sp)) }
         if (name == null) {
             // The same place the "Signed in as" card takes, saying plainly that nobody is signed in.
             Card(Modifier.fillMaxWidth().testTag("me_signed_out"), padding = 22.dp, gap = 0.dp) {
@@ -552,6 +557,10 @@ fun MeTab(actions: Actions) {
                 Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(NeuGo.line))
                 MeRow(R.drawable.ic_neugo_exit, stringResource(R.string.neugo_me_sign_out), NeuGo.pinkDeep, NeuGo.pinkDeep, "me_sign_out") { actions.signOut() }
             }
+            if (actions.isMember()) {
+                Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(NeuGo.line))
+                MeRow(R.drawable.ic_neugo_user, stringResource(R.string.neugo_delete), NeuGo.muted, NeuGo.muted, "me_delete", opens = true, onClick = onDelete)
+            }
         }
         Spacer(Modifier.weight(1f))
         // Which build this is, for whoever is testing or helping a learner.
@@ -560,6 +569,51 @@ fun MeTab(actions: Actions) {
             color = NeuGo.muted, align = TextAlign.Center,
         )
     }
+    }
+}
+
+/** Says what goes and what stays, and deletes only on the button. */
+@Composable
+fun DeleteAccountScreen(actions: Actions, onBack: () -> Unit, onDeleted: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<DeleteResult?>(null) }
+    // Leaving half way would hide how it ended.
+    BackHandler(enabled = busy) { }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Dims.gutter, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        TopBar(stringResource(R.string.neugo_delete), stringResource(R.string.neugo_back)) { if (!busy) onBack() }
+        Note(stringResource(R.string.neugo_delete_who, actions.memberEmail().orEmpty()), color = NeuGo.ink, size = 16f)
+        Card(Modifier.fillMaxWidth(), gap = 8.dp) {
+            Txt(stringResource(R.string.neugo_delete_goes), display(18.sp))
+            listOf(R.string.neugo_delete_goes_site, R.string.neugo_delete_goes_work, R.string.neugo_delete_goes_phone).forEach {
+                Txt("• " + stringResource(it), sans(16.sp, lineHeight = 22.sp))
+            }
+        }
+        Card(Modifier.fillMaxWidth(), gap = 8.dp) {
+            Txt(stringResource(R.string.neugo_delete_stays), display(18.sp))
+            Txt("• " + stringResource(R.string.neugo_delete_stays_login), sans(16.sp, lineHeight = 22.sp))
+        }
+        Note(stringResource(R.string.neugo_delete_for_good), color = NeuGo.pinkDeep, size = 16f)
+        when (result) {
+            DeleteResult.FAILED -> R.string.neugo_delete_failed
+            DeleteResult.SIGN_IN_AGAIN -> R.string.neugo_delete_sign_in
+            DeleteResult.ASK_NEUGO -> R.string.neugo_delete_ask
+            else -> null
+        }?.let { Note(stringResource(it), Modifier.testTag("delete_problem"), color = NeuGo.ink, size = 16f) }
+        if (busy) Note(stringResource(R.string.neugo_delete_busy), Modifier.testTag("delete_busy"), size = 16f)
+        else MainButton(stringResource(R.string.neugo_delete_button), "delete_now", bg = NeuGo.pink, lip = NeuGo.pinkDeep) {
+            busy = true
+            scope.launch {
+                val ended = actions.deleteAccount()
+                busy = false
+                if (ended == DeleteResult.DONE) onDeleted() else result = ended
+            }
+        }
+        if (result == DeleteResult.SIGN_IN_AGAIN) TextLink(stringResource(R.string.neugo_me_sign_in), Modifier.testTag("delete_sign_in")) { actions.signIn() }
+        if (!busy) TextLink(stringResource(R.string.neugo_delete_keep), Modifier.testTag("delete_keep").align(Alignment.CenterHorizontally), onClick = onBack)
     }
 }
 
