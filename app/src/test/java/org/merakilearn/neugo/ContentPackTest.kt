@@ -166,8 +166,35 @@ class ContentPackTest {
     }
 
     @Test
-    fun `Python is in English only, so it offers no choice of language`() {
-        assertEquals(listOf(CourseLang.ENGLISH), pack.course("python")!!.langs())
+    fun `all of Python is in every language, with the same code and the same right answers`() {
+        val python = pack.course("python")!!
+        CourseLang.entries.forEach { lang ->
+            val pages = python.inLang(lang).pages
+            assertTrue(lang.id, lang in python.langs() && !python.isPartial(lang))
+            assertEquals(lang.id, python.pages.map { it.id }, pages.map { it.id })
+            pages.zip(python.pages).forEach { (own, english) ->
+                val at = "${lang.id} ${own.id}"
+                assertEquals(at, english.code, own.code)
+                assertEquals(at, english.correct, own.correct)
+                assertEquals(at, english.options.map { it.id }, own.options.map { it.id })
+                assertEquals(at, english.options.map { it.v.trim() }.toSet().size, own.options.map { it.v.trim() }.toSet().size)
+                assertEquals(at, english.blocks.filter { it.t == "code" }, own.blocks.filter { it.t == "code" })
+                (own.blocks.filter { it.links.isNotEmpty() }).forEach { b -> b.links.forEach { assertTrue(at, it.s < it.e && it.e <= b.v!!.length) } }
+            }
+        }
+    }
+
+    @Test
+    fun `Python questions that once marked a wrong answer mark the right one`() {
+        val right = mapOf(
+            "s1484" to "yes", "s1573" to "['a', ['bb', 'cc', 'xx'], 'd']", "s1600" to "1,2,3,4,5,6,7", "s1705" to "10",
+            "s1612" to """["w", "e", "l", "c", "o", "m", "e"]""", "s1708" to "12", "s1709" to "len(d)", "s1724" to "python",
+        )
+        val pages = pack.course("python")!!.pages.associateBy { it.id }
+        right.forEach { (id, answer) ->
+            val page = pages.getValue(id)
+            assertEquals(id, answer, page.options.first { it.id == page.correct.single() }.v.trim())
+        }
     }
 
     @Test
