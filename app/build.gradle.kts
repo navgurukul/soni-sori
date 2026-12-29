@@ -201,9 +201,6 @@ dependencies {
     implementation(FirebaseDependencies.analyticsKtx)
     implementation(FirebaseDependencies.crashlyticsKtx)
     implementation(FirebaseDependencies.messaging)
-    implementation(FirebaseDependencies.dynamicLinksKtx)
-    implementation(FirebaseDependencies.inAppMessagingKtx)
-    implementation(FirebaseDependencies.perfKtx)
 
     //glide
     implementation(GlideDependencies.glide)

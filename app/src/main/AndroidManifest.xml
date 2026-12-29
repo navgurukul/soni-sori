@@ -140,9 +140,6 @@
             android:authorities="${applicationId}.firebaseinitprovider"
             tools:node="remove" />
 
-        <meta-data
-            android:name="firebase_performance_logcat_enabled"
-            android:value="true" />
     </application>
 
 </manifest>
