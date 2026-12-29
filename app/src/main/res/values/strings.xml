@@ -185,6 +185,14 @@
     <string name="neugo_member_work">My work</string>
     <string name="neugo_member_work_note">Save a link to your work and read what your mentor says.</string>
     <string name="neugo_member_work_count">%1$d of %2$d saved</string>
+    <string name="neugo_ella_title">Communication level</string>
+    <string name="neugo_ella_level">Level %1$d of %2$d</string>
+    <string name="neugo_ella_from">From Ella, our app for speaking English. Talk with Ella to move up.</string>
+    <string name="neugo_ella_sign_in">Your level comes from Ella, our app for speaking English. Sign in to Ella with this same Google account (%1$s) and do your first talk.</string>
+    <string name="neugo_ella_open">Open Ella</string>
+    <string name="neugo_ella_get">Get Ella</string>
+    <string name="neugo_ella_failed">Could not get your level from Ella. Check your internet.</string>
+    <string name="neugo_ella_waiting">Your level from Ella shows here once there is internet.</string>
     <string name="neugo_member_centre">My centre</string>
     <string name="neugo_member_centre_pick">Which centre do you go to?</string>
     <string name="neugo_member_centre_hours">Monday to Saturday, 9 am to 6 pm</string>

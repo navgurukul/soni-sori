@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import org.merakilearn.R
 import org.merakilearn.neugo.Centre
 import org.merakilearn.neugo.Chapter
+import org.merakilearn.neugo.EllaState
+import org.merakilearn.neugo.EllaView
 import org.merakilearn.neugo.Level
 import org.merakilearn.neugo.MemberData
 import org.merakilearn.neugo.MemberPath
@@ -52,6 +54,9 @@ fun NeuGoTab(
     path: MemberPath, mine: MemberData, sync: SyncState, waiting: Boolean, picked: Centre?,
     onSignIn: () -> Unit, onCheck: () -> Unit,
     onRead: (Chapter) -> Unit, onWork: () -> Unit, onWorkFor: (Chapter) -> Unit, onCentre: (Centre) -> Unit,
+    /** The member's level in Ella, the Google account they are signed in with, and whether Ella is on the phone. */
+    ella: EllaView = EllaView(), account: String = "", hasElla: Boolean = false,
+    onElla: () -> Unit = {}, onCheckElla: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -72,7 +77,41 @@ fun NeuGoTab(
                 sans(15.sp, FontWeight.Bold), color = NeuGo.brandDeep,
             )
         }
+        EllaCard(ella, account, hasElla, onElla, onCheckElla)
         CentreCard(mine.siteCentre, picked, onCentre)
+    }
+}
+
+/**
+ * The communication level, which is the member's level in Ella. Without one it says what to do:
+ * sign in to Ella with the same Google account.
+ */
+@Composable
+private fun EllaCard(ella: EllaView, account: String, hasElla: Boolean, onElla: () -> Unit, onCheck: () -> Unit) {
+    val level = ella.level
+    val open = stringResource(if (hasElla) R.string.neugo_ella_open else R.string.neugo_ella_get)
+    Card(Modifier.fillMaxWidth().testTag("member_ella"), gap = 8.dp) {
+        Label(stringResource(R.string.neugo_ella_title))
+        if (level != null) {
+            Column {
+                Txt(stringResource(R.string.neugo_ella_level, level.number, level.of), display(28.sp, lineHeight = 34.sp), Modifier.testTag("ella_level"))
+                Txt(level.name, sans(17.sp, FontWeight.Bold), color = NeuGo.brandDeep)
+            }
+            Note(stringResource(R.string.neugo_ella_from))
+            TextLink(open, Modifier.testTag("ella_open"), color = NeuGo.brandDeep, onClick = onElla)
+        } else when (ella.state) {
+            EllaState.NOT_IN_ELLA -> {
+                Note(stringResource(R.string.neugo_ella_sign_in, account), Modifier.testTag("ella_sign_in"), color = NeuGo.ink)
+                MainButton(open, "ella_open", bg = NeuGo.pink, lip = NeuGo.pinkDeep, onClick = onElla)
+                TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
+            }
+            EllaState.FAILED -> {
+                Note(stringResource(R.string.neugo_ella_failed), Modifier.testTag("ella_failed"), color = NeuGo.pinkDeep)
+                TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
+            }
+            // Signed out of Google: the note at the top of the tab already asks them to sign in again.
+            else -> Note(stringResource(R.string.neugo_ella_waiting), Modifier.testTag("ella_waiting"))
+        }
     }
 }
 

@@ -64,6 +64,14 @@
     <string name="neugo_member_work">मेरा काम</string>
     <string name="neugo_member_work_note">अपने काम का लिंक सेव करें और मेंटर की राय पढ़ें।</string>
     <string name="neugo_member_work_count">%2$d में से %1$d सेव</string>
+    <string name="neugo_ella_title">कम्युनिकेशन लेवल</string>
+    <string name="neugo_ella_level">लेवल %1$d, कुल %2$d में से</string>
+    <string name="neugo_ella_from">यह Ella से आता है, जो अंग्रेज़ी बोलना सिखाने वाला हमारा ऐप है। आगे बढ़ने के लिए Ella से बात करें।</string>
+    <string name="neugo_ella_sign_in">आपका लेवल Ella से आता है, जो अंग्रेज़ी बोलना सिखाने वाला हमारा ऐप है। Ella में इसी Google अकाउंट (%1$s) से साइन इन करें और पहली बातचीत पूरी करें।</string>
+    <string name="neugo_ella_open">Ella खोलें</string>
+    <string name="neugo_ella_get">Ella इंस्टॉल करें</string>
+    <string name="neugo_ella_failed">Ella से आपका लेवल नहीं मिल पाया। अपना इंटरनेट देखें।</string>
+    <string name="neugo_ella_waiting">इंटरनेट आते ही Ella से आपका लेवल यहाँ दिखेगा।</string>
     <string name="neugo_member_centre">मेरा सेंटर</string>
     <string name="neugo_member_centre_pick">आप किस सेंटर में जाते हैं?</string>
     <string name="neugo_member_centre_hours">सोमवार से शनिवार, सुबह 9 से शाम 6 बजे</string>

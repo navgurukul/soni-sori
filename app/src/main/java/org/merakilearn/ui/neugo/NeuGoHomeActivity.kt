@@ -87,6 +87,8 @@ import org.merakilearn.neugo.Level
 import org.merakilearn.neugo.Member
 import org.merakilearn.neugo.MemberData
 import org.merakilearn.neugo.MemberPath
+import org.merakilearn.neugo.EllaSync
+import org.merakilearn.neugo.EllaView
 import org.merakilearn.neugo.MemberSync
 import org.merakilearn.neugo.Referral
 import org.merakilearn.neugo.Progress
@@ -278,6 +280,10 @@ fun NeuGoApp(actions: Actions) {
     val mine by remember(session) { session?.data ?: MutableStateFlow(MemberData()) }.collectAsState()
     val sync by remember(session) { session?.state ?: MutableStateFlow(SyncState.WAITING) }.collectAsState()
     var centre by remember(session) { mutableStateOf(session?.centre) }
+    val ellaSync = remember(email) { email?.let { EllaSync.of(context, it) } }
+    val ella by remember(ellaSync) { ellaSync?.view ?: MutableStateFlow(EllaView()) }.collectAsState()
+    // True from the tap on Ella's button until the member is back: they may have signed in there.
+    var wentToElla by rememberSaveable { mutableStateOf(false) }
     val renameStore = remember { RenameNoteStore(context) }
     var showRename by remember { mutableStateOf(renameStore.shouldShow()) }
 
@@ -290,6 +296,15 @@ fun NeuGoApp(actions: Actions) {
         val course = pack?.memberCourse
         if (session != null && course != null) session.arrived(course)
         progress = store.read()
+    }
+    // Ella is asked rarely (EllaRule), but at once when the member comes back from Ella's app.
+    LaunchedEffect(ellaSync, resumed) {
+        if (wentToElla) {
+            wentToElla = false
+            ellaSync?.checkNow()
+        } else {
+            ellaSync?.arrived()
+        }
     }
     LaunchedEffect(mine) { progress = store.read() }
 
@@ -351,6 +366,12 @@ fun NeuGoApp(actions: Actions) {
                 else -> NeuGoTab(
                     path, mine, sync, waiting = !mine.toSend(course, progress).isEmpty, centre ?: actions.referral().centre,
                     onSignIn = actions.signIn, onCheck = { scope.launch { session?.checkNow(course) } },
+                    ella = ella, account = email.orEmpty(), hasElla = actions.isInstalled(EllaSync.APP),
+                    onElla = {
+                        wentToElla = true
+                        if (actions.isInstalled(EllaSync.APP)) actions.openApp(EllaSync.APP) else actions.install(EllaSync.APP)
+                    },
+                    onCheckElla = { scope.launch { ellaSync?.checkNow() } },
                     onRead = { go(page(it, progress.resumeIndex(it))) },
                     onWork = { go("work") }, onWorkFor = { go("work/${it.id}") },
                     onCentre = {
