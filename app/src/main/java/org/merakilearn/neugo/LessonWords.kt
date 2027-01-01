@@ -32,6 +32,10 @@ object LessonWords {
         "neugo_quiz_wrong" to "Not quite. The right answer is marked.",
         "neugo_work_add_yours" to "Add your work",
         "neugo_read_in" to "Read in",
+        "neugo_course_finished_title" to "Congratulations!",
+        "neugo_course_finished_text" to "You finished the %1\$s course.",
+        "neugo_course_finished_next" to "Next course: %1\$s",
+        "neugo_course_finished_home" to "Go to Home",
     )
 
     val hindi = mapOf(
@@ -53,6 +57,10 @@ object LessonWords {
         "neugo_quiz_wrong" to "यह सही नहीं है। सही जवाब पर निशान लगा है।",
         "neugo_work_add_yours" to "अपना काम जोड़ें",
         "neugo_read_in" to "भाषा चुनें",
+        "neugo_course_finished_title" to "बधाई हो!",
+        "neugo_course_finished_text" to "आपने %1\$s कोर्स पूरा कर लिया।",
+        "neugo_course_finished_next" to "अगला कोर्स: %1\$s",
+        "neugo_course_finished_home" to "होम पर जाएँ",
     )
 
     val marathi = mapOf(
@@ -74,6 +82,10 @@ object LessonWords {
         "neugo_quiz_wrong" to "हे बरोबर नाही. बरोबर उत्तरावर खूण केली आहे.",
         "neugo_work_add_yours" to "तुमचे काम जोडा",
         "neugo_read_in" to "भाषा निवडा",
+        "neugo_course_finished_title" to "अभिनंदन!",
+        "neugo_course_finished_text" to "तुम्ही %1\$s कोर्स पूर्ण केला.",
+        "neugo_course_finished_next" to "पुढचा कोर्स: %1\$s",
+        "neugo_course_finished_home" to "होमवर जा",
     )
 
     val hinglish = mapOf(
@@ -95,6 +107,10 @@ object LessonWords {
         "neugo_quiz_wrong" to "Yeh sahi nahi hai. Sahi jawab par nishaan laga hai.",
         "neugo_work_add_yours" to "Apna kaam jodein",
         "neugo_read_in" to "Bhasha chunein",
+        "neugo_course_finished_title" to "Badhai ho!",
+        "neugo_course_finished_text" to "Aapne %1\$s course poora kar liya.",
+        "neugo_course_finished_next" to "Agla course: %1\$s",
+        "neugo_course_finished_home" to "Home par jaayein",
     )
 
     fun of(lang: CourseLang) = when (lang) {

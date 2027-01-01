@@ -231,6 +231,49 @@ private fun LangSheet(langs: List<CourseLang>, here: CourseLang, onClose: () -> 
     }
 }
 
+/**
+ * Shown once, when the last page of a course is finished: well done, and where to go next.
+ * [next] is the course to go on with, or null when there is none left.
+ */
+@Composable
+fun CourseFinishedScreen(course: Course, next: Course?, lang: CourseLang, onNext: (Course) -> Unit, onHome: () -> Unit) {
+    InLanguage(lang, course.langs()) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Dims.gutter, vertical = 24.dp).testTag("course_finished"),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(112.dp).clip(CircleShape).background(NeuGo.pinkWash).border(3.dp, NeuGo.pink, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Sparkle(56.dp, NeuGo.pink) }
+        Spacer(Modifier.height(4.dp))
+        Txt(word("neugo_course_finished_title"), display(30.sp), align = TextAlign.Center)
+        Txt(word("neugo_course_finished_text", course.name), sans(18.sp, FontWeight.Medium), color = NeuGo.muted, align = TextAlign.Center)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Stat("${course.chapters.size}", word("neugo_chapters"), NeuGo.brand)
+            Stat("100%", word("neugo_done"), NeuGo.green)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (next != null) {
+            MainButton(word("neugo_course_finished_next", next.name), "finished_next", icon = R.drawable.ic_neugo_next) { onNext(next) }
+            MainButton(word("neugo_course_finished_home"), "finished_home", bg = NeuGo.white, lip = NeuGo.line, fg = NeuGo.brand, onClick = onHome)
+        } else MainButton(word("neugo_course_finished_home"), "finished_home", onClick = onHome)
+    }
+    }
+}
+
+@Composable
+private fun Stat(number: String, label: String, color: Color) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.clip(shape).background(NeuGo.white).border(1.5.dp, NeuGo.line, shape).padding(horizontal = 18.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Txt(number, display(22.sp), color = color)
+        Txt(label, sans(13.sp, FontWeight.Medium), color = NeuGo.muted)
+    }
+}
+
 /** One page of a chapter: a lesson to read, or a quiz question. */
 @Composable
 fun PageScreen(

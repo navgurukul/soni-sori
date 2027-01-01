@@ -149,6 +149,10 @@
     <string name="neugo_next">Next</string>
     <string name="neugo_finish_chapter">Finish chapter</string>
     <string name="neugo_read_in">Read in</string>
+    <string name="neugo_course_finished_title">Congratulations!</string>
+    <string name="neugo_course_finished_text">You finished the %1$s course.</string>
+    <string name="neugo_course_finished_next">Next course: %1$s</string>
+    <string name="neugo_course_finished_home">Go to Home</string>
     <string name="neugo_watch_video">Watch the video</string>
     <string name="neugo_quiz_label">Question</string>
     <string name="neugo_quiz_right">That\'s right.</string>
