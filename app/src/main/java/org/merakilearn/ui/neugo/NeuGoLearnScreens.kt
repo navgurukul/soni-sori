@@ -716,7 +716,7 @@ fun DeleteAccountScreen(actions: Actions, onBack: () -> Unit, onDeleted: () -> U
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Dims.gutter, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TopBar(stringResource(R.string.neugo_delete), stringResource(R.string.neugo_back)) { if (!busy) onBack() }
+        TopBar(stringResource(R.string.neugo_delete), stringResource(R.string.neugo_back), onBack = { if (!busy) onBack() })
         Note(stringResource(R.string.neugo_delete_who, actions.memberEmail().orEmpty()), color = NeuGo.ink, size = 16f)
         Card(Modifier.fillMaxWidth(), gap = 8.dp) {
             Txt(stringResource(R.string.neugo_delete_goes), display(18.sp))
