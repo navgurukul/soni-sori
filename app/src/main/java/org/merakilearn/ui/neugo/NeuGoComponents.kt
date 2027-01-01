@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -129,14 +131,40 @@ fun RoundButton(icon: Int, label: String, tag: String, onClick: () -> Unit) {
     ) { Icon(icon, NeuGo.ink, 22.dp) }
 }
 
-/** The top of an inner screen: back, then the screen's name. */
+/**
+ * The top of an inner screen: back, then the screen's name, then [end] if the screen has something to
+ * put there. On a narrow phone, or with large text, the name beside [end] would be squeezed into a few
+ * letters a line, so there [end] goes on its own line under the name.
+ */
 @Composable
-fun TopBar(title: String, backLabel: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        RoundButton(org.merakilearn.R.drawable.ic_neugo_back, backLabel, "back", onBack)
-        Txt(title, display(26.sp, lineHeight = 29.sp), Modifier.weight(1f))
+fun TopBar(title: String, backLabel: String, onBack: () -> Unit, end: (@Composable () -> Unit)? = null) {
+    val name: @Composable (Modifier) -> Unit = { Txt(title, display(26.sp, lineHeight = 29.sp), it) }
+    val back: @Composable () -> Unit = { RoundButton(org.merakilearn.R.drawable.ic_neugo_back, backLabel, "back", onBack) }
+    if (end == null) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            back()
+            name(Modifier.weight(1f))
+        }
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tight = maxWidth / LocalDensity.current.fontScale < TopBarRoomy
+        if (tight) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                back()
+                name(Modifier.weight(1f))
+            }
+            Box(Modifier.align(Alignment.End)) { end() }
+        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            back()
+            name(Modifier.weight(1f))
+            end()
+        }
     }
 }
+
+/** The width, at normal text size, from which a top bar has room for its name and something at its end on one line. */
+private val TopBarRoomy = 340.dp
 
 /** The one main action of a screen: a full-width pill with a darker lip under it, as Ella's is. */
 @Composable
