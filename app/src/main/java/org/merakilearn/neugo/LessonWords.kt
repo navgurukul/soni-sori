@@ -36,6 +36,8 @@ object LessonWords {
         "neugo_course_finished_text" to "You finished the %1\$s course.",
         "neugo_course_finished_next" to "Next course: %1\$s",
         "neugo_course_finished_home" to "Go to Home",
+        "neugo_open" to "Open",
+        "neugo_install" to "Install",
     )
 
     val hindi = mapOf(
@@ -61,6 +63,8 @@ object LessonWords {
         "neugo_course_finished_text" to "आपने %1\$s कोर्स पूरा कर लिया।",
         "neugo_course_finished_next" to "अगला कोर्स: %1\$s",
         "neugo_course_finished_home" to "होम पर जाएँ",
+        "neugo_open" to "खोलें",
+        "neugo_install" to "इंस्टॉल करें",
     )
 
     val marathi = mapOf(
@@ -86,6 +90,8 @@ object LessonWords {
         "neugo_course_finished_text" to "तुम्ही %1\$s कोर्स पूर्ण केला.",
         "neugo_course_finished_next" to "पुढचा कोर्स: %1\$s",
         "neugo_course_finished_home" to "होमवर जा",
+        "neugo_open" to "उघडा",
+        "neugo_install" to "इन्स्टॉल करा",
     )
 
     val hinglish = mapOf(
@@ -111,6 +117,8 @@ object LessonWords {
         "neugo_course_finished_text" to "Aapne %1\$s course poora kar liya.",
         "neugo_course_finished_next" to "Agla course: %1\$s",
         "neugo_course_finished_home" to "Home par jaayein",
+        "neugo_open" to "Kholein",
+        "neugo_install" to "Install karein",
     )
 
     fun of(lang: CourseLang) = when (lang) {
