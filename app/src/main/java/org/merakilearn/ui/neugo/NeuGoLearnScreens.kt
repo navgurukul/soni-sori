@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +68,7 @@ import org.merakilearn.neugo.Chapter
 import org.merakilearn.neugo.ContentPack
 import org.merakilearn.neugo.Course
 import org.merakilearn.neugo.CourseLang
+import org.merakilearn.neugo.LessonWords
 import org.merakilearn.neugo.Page
 import org.merakilearn.neugo.Progress
 
@@ -80,26 +83,43 @@ fun CourseScreen(
     onBack: () -> Unit, onChapter: (Chapter) -> Unit,
 ) {
     val next = progress.nextChapter(course)
+    InLanguage(lang, course.langs()) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Dims.gutter, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        TopBar(course.name, stringResource(R.string.neugo_back), onBack)
+        TopBar(course.name, word("neugo_back"), onBack)
         LangSwitch(course.langs(), lang, onLang)
-        if (course.isPartial(lang)) Note(stringResource(R.string.neugo_lang_partial, lang.label), size = 14f)
+        if (course.isPartial(lang)) Note(word("neugo_lang_partial", lang.label), size = 14f)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ProgressBar(progress.percent(course) / 100f, Modifier.weight(1f))
             Txt("${progress.percent(course)}%", sans(14.sp, FontWeight.Bold))
         }
-        Label(stringResource(R.string.neugo_chapters))
+        Label(word("neugo_chapters"))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             course.chapters.forEachIndexed { i, chapter ->
                 ChapterRow(i + 1, chapter, done = progress.isDone(chapter), now = chapter == next, started = progress.doneIn(chapter) > 0) { onChapter(chapter) }
             }
         }
-        Note(stringResource(R.string.neugo_progress_note), size = 14f)
+        Note(word("neugo_progress_note"), size = 14f)
+    }
     }
 }
+
+/**
+ * The fixed words of what is inside, in the language the lesson is read in and not the phone's. When
+ * the chosen language is not one of [langs] the lesson is in English, so the words are too.
+ */
+private val LocalWords = compositionLocalOf { LessonWords.english }
+
+@Composable
+private fun InLanguage(chosen: CourseLang, langs: List<CourseLang>, content: @Composable () -> Unit) {
+    val here = if (chosen in langs) chosen else CourseLang.ENGLISH
+    CompositionLocalProvider(LocalWords provides LessonWords.of(here), content = content)
+}
+
+@Composable
+private fun word(key: String, vararg args: Any) = LessonWords.text(LocalWords.current, key, *args)
 
 @Composable
 private fun ChapterRow(number: Int, chapter: Chapter, done: Boolean, now: Boolean, started: Boolean, onClick: () -> Unit) {
@@ -119,8 +139,8 @@ private fun ChapterRow(number: Int, chapter: Chapter, done: Boolean, now: Boolea
         }
         Txt(chapter.name, sans(16.sp, FontWeight.Bold), Modifier.weight(1f))
         when {
-            done -> Txt(stringResource(R.string.neugo_done), sans(14.sp, FontWeight.Bold), color = GreenDeep)
-            now -> Pill(stringResource(if (started) R.string.neugo_continue else R.string.neugo_start))
+            done -> Txt(word("neugo_done"), sans(14.sp, FontWeight.Bold), color = GreenDeep)
+            now -> Pill(word(if (started) "neugo_continue" else "neugo_start"))
             else -> Icon(R.drawable.ic_neugo_next, NeuGo.inkA(0.62f), 20.dp)
         }
     }
@@ -159,16 +179,17 @@ fun PageScreen(
 ) {
     val page = chapter.pages[index]
     val last = index == chapter.pages.lastIndex
-    val nextText = stringResource(if (last) R.string.neugo_finish_chapter else R.string.neugo_next)
+    InLanguage(lang, course.langs(chapter.id)) {
+    val nextText = word(if (last) "neugo_finish_chapter" else "neugo_next")
     // A quiz question remembers the answer picked, so turning the phone does not lose it.
     var picked by rememberSaveable(page.id) { mutableStateOf<Int?>(null) }
 
     Column(Modifier.fillMaxSize()) {
       Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Dims.gutter).padding(top = 20.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TopBar(chapter.name, stringResource(R.string.neugo_back), onBack)
+            TopBar(chapter.name, word("neugo_back"), onBack)
             ProgressBar((index + 1f) / chapter.pages.size)
-            Note(stringResource(R.string.neugo_page_of, course.name, index + 1, chapter.pages.size), color = NeuGo.muted, size = 14f)
+            Note(word("neugo_page_of", course.name, index + 1, chapter.pages.size), color = NeuGo.muted, size = 14f)
             LangSwitch(course.langs(chapter.id), lang, onLang)
         }
         // key: a new page starts scrolled to its top
@@ -181,7 +202,7 @@ fun PageScreen(
                     picked = id
                     onDone(page)
                 } else Lesson(page, actions, runnable = course.tryIn == "python", typing = course.tryIn == "typing")
-                if (page.task && onWork != null) MainButton(stringResource(R.string.neugo_work_add_yours), "add_work") {
+                if (page.task && onWork != null) MainButton(word("neugo_work_add_yours"), "add_work") {
                     onDone(page)
                     onWork()
                 }
@@ -192,7 +213,7 @@ fun PageScreen(
         // A question shows Next once it is answered, now or on an earlier visit.
         Box(Modifier.fillMaxWidth().height(1.dp).background(NeuGo.line))
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (index > 0) StepButton(stringResource(R.string.neugo_back), "prev", R.drawable.ic_neugo_back, NeuGo.muted, iconFirst = true, onClick = onPrev)
+            if (index > 0) StepButton(word("neugo_back"), "prev", R.drawable.ic_neugo_back, NeuGo.muted, iconFirst = true, onClick = onPrev)
             Spacer(Modifier.weight(1f))
             if (!page.isQuiz || picked != null || done) StepButton(nextText, "next", R.drawable.ic_neugo_next, NeuGo.brand, iconFirst = false) {
                 onDone(page)
@@ -201,6 +222,7 @@ fun PageScreen(
             // keeps the bar's height when neither button shows
             Spacer(Modifier.height(56.dp))
         }
+    }
     }
 }
 
@@ -225,7 +247,7 @@ private fun Lesson(page: Page, actions: Actions, runnable: Boolean, typing: Bool
             // Typing has no code to run; its practice opens from here, beside the keys.
             if (typing) {
                 Spacer(Modifier.weight(1f))
-                SmallButton(stringResource(R.string.neugo_try_it), "try_it") { actions.typing(keys, page.id) }
+                SmallButton(word("neugo_try_it"), "try_it") { actions.typing(keys, page.id) }
             }
         }
     }
@@ -300,7 +322,7 @@ private fun Video(id: String, actions: Actions) {
     var failed by remember(id) { mutableStateOf(false) }
     if (failed) {
         MainButton(
-            stringResource(R.string.neugo_watch_video), "video", icon = R.drawable.ic_neugo_play,
+            word("neugo_watch_video"), "video", icon = R.drawable.ic_neugo_play,
             bg = NeuGo.pink, lip = NeuGo.pinkDeep,
         ) { actions.video(id) }
         return
@@ -345,7 +367,7 @@ private fun Code(text: String, onRun: (() -> Unit)? = null) {
         )
         if (onRun != null) {
             Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), contentAlignment = Alignment.CenterEnd) {
-                SmallButton(stringResource(R.string.neugo_run_code), "run_code", onRun)
+                SmallButton(word("neugo_run_code"), "run_code", onRun)
             }
         }
     }
@@ -373,7 +395,7 @@ private fun Table(b: Block) {
 @Composable
 private fun Quiz(page: Page, picked: Int?, onPick: (Int) -> Unit) {
     val right = page.correct.single()
-    Label(stringResource(R.string.neugo_quiz_label), color = NeuGo.pink)
+    Label(word("neugo_quiz_label"), color = NeuGo.pink)
     Txt(page.q.orEmpty(), display(21.sp, lineHeight = 27.sp))
     page.code?.let { Code(it) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -398,7 +420,7 @@ private fun Quiz(page: Page, picked: Int?, onPick: (Int) -> Unit) {
         val ok = picked == right
         Card(color = if (ok) GreenWash else NeuGo.blush, modifier = Modifier.fillMaxWidth().testTag("quiz_result"), gap = 4.dp) {
             Txt(
-                stringResource(if (ok) R.string.neugo_quiz_right else R.string.neugo_quiz_wrong),
+                word(if (ok) "neugo_quiz_right" else "neugo_quiz_wrong"),
                 display(18.sp, lineHeight = 23.sp), color = if (ok) GreenDeep else NeuGo.brandDeep,
             )
             if (!page.why.isNullOrBlank()) Txt(page.why, sans(16.sp, FontWeight.Normal, lineHeight = 23.sp))
