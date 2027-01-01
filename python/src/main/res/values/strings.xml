@@ -42,4 +42,9 @@
     <string name="filename_required">Please enter a filename</string>
     <string name="clear">Clear</string>
 
+    <string name="explain_what_went_wrong">What went wrong</string>
+    <string name="explain_line">Line %1$d</string>
+    <string name="explain_how_to_fix">How to fix it</string>
+    <string name="explain_wrong">Wrong</string>
+    <string name="explain_right">Right</string>
 </resources>

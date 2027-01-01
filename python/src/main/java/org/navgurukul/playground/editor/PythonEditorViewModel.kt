@@ -12,6 +12,7 @@ import org.navgurukul.commonui.platform.ViewModelAction
 import org.navgurukul.commonui.platform.ViewState
 import org.navgurukul.commonui.resources.StringProvider
 import org.navgurukul.playground.R
+import org.navgurukul.playground.explain.PythonErrorExplainer
 import org.navgurukul.playground.repo.PythonRepository
 
 
@@ -142,10 +143,15 @@ class PythonEditorViewModel(
         val viewState = viewState.value!!
         org.merakilearn.core.events.NeuGoEvents.log(org.merakilearn.core.events.NeuGoEvents.PYTHON_RUN)
         viewModelScope.launch {
-            setState { copy(codeResponse = CodeResponseModel.Output("")) }
+            setState { copy(codeResponse = CodeResponseModel.Output(""), explanation = null) }
             val error = pythonRepository.runCode(viewState.code, this@PythonEditorViewModel)
             if (error != null) {
                 updateError(error)
+                // Added under the error, never in place of it. If explaining fails, the error still shows.
+                val explanation = runCatching { PythonErrorExplainer.explain(error, viewState.code) }.getOrNull()
+                if (explanation != null) {
+                    setState { copy(explanation = explanation) }
+                }
             }
         }
     }
@@ -167,6 +173,7 @@ class PythonEditorViewModel(
             copy(
                 code = code,
                 codeResponse = null,
+                explanation = null,
                 fileSaved=false
             )
         }
@@ -286,6 +293,7 @@ sealed class PythonEditorViewEvents : ViewEvents {
 data class PythonEditorViewState(
     val code: String = "",
     val codeResponse: CodeResponseModel? = null,
+    val explanation: PythonErrorExplainer.Explanation? = null,
     val inputEnabled: Boolean = false,
     val fileName:String = "",
     var fileSaved: Boolean = false,
