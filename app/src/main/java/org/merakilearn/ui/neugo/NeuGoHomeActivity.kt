@@ -308,6 +308,8 @@ fun NeuGoApp(actions: Actions) {
     }
     LaunchedEffect(mine) { progress = store.read() }
 
+    // The course whose last page was done a moment ago, until its "finished" screen has been shown.
+    var justFinished by rememberSaveable { mutableStateOf<String?>(null) }
     val routes = stack.split("|")
     val here = routes.last().split("/")
     // These read `stack` when they are called, never a copy from an earlier frame, so a button that
@@ -395,14 +397,36 @@ fun NeuGoApp(actions: Actions) {
                         onDone = { page ->
                             if (!page.isQuiz && !progress.isDone(page)) NeuGoEvents.log(NeuGoEvents.LESSON_COMPLETE, course.id, chapter.id)
                             val wasDone = progress.isDone(chapter)
+                            val courseWasDone = progress.isDone(course)
                             progress = store.markDone(page.id)
+                            if (!courseWasDone && progress.isDone(course)) justFinished = course.id
                             if (member && Level.has(chapter.id) && !wasDone && progress.isDone(chapter)) session?.chapterRead()
                         },
                         onPrev = { swap("page/${course.id}/${chapter.id}/${index - 1}") },
-                        onNext = { if (index + 1 < chapter.pages.size) swap("page/${course.id}/${chapter.id}/${index + 1}") else back() },
+                        onNext = {
+                            when {
+                                index + 1 < chapter.pages.size -> swap("page/${course.id}/${chapter.id}/${index + 1}")
+                                // The page that finished the course: well done, and the next course.
+                                justFinished == course.id -> {
+                                    justFinished = null
+                                    swap("finished/${course.id}")
+                                }
+                                else -> back()
+                            }
+                        },
                         onWork = if (member && Level.has(chapter.id)) ({ go("work/${chapter.id}") }) else null,
                     )
                 }
+            }
+            "finished" -> content.course(here[1])?.let { course ->
+                CourseFinishedScreen(
+                    course, progress.nextCourse(content.courses, course), lang,
+                    onNext = {
+                        stack = "home"
+                        open(it)
+                    },
+                    onHome = { stack = "home" },
+                )
             }
             "app" -> content.course(here[1])?.let { AppCourseScreen(it, actions, onBack = { back() }) }
             else -> HomeTab(

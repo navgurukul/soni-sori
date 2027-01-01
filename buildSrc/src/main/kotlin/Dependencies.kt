@@ -185,9 +185,6 @@ object FirebaseDependencies {
     const val analyticsKtx = "com.google.firebase:firebase-analytics-ktx"
     const val crashlyticsKtx = "com.google.firebase:firebase-crashlytics-ktx"
     const val messaging = "com.google.firebase:firebase-messaging"
-    const val dynamicLinksKtx = "com.google.firebase:firebase-dynamic-links-ktx"
-    const val inAppMessagingKtx = "com.google.firebase:firebase-inappmessaging-display-ktx"
-    const val perfKtx = "com.google.firebase:firebase-perf-ktx"
 
     const val configKtx = "com.google.firebase:firebase-config-ktx:19.2.0"
     const val commonKtx = "com.google.firebase:firebase-common-ktx:19.3.1"
@@ -212,8 +209,8 @@ object BuildConfigVersions {
     const val compileSdkVersion = 36
     const val minSdkVersion = 24
     const val targetSdkVersion = 36
-    const val versionCode = 115
-    const val versionName = "1.6.10"
+    const val versionCode = 118
+    const val versionName = "1.6.13"
     const val applicationId = "org.merakilearn"
 
     const val  vumeterlibraryVersion = "1.0.17"
@@ -253,8 +250,6 @@ object Classpath {
 //    const val realm = "io.realm:realm-gradle-plugin:6.1.0"
     const val googleServices = "com.google.gms:google-services:4.4.2"
     const val firebaseCrashlytics = "com.google.firebase:firebase-crashlytics-gradle:3.0.2"
-    const val firebasePerf =
-        "com.google.firebase.firebase-perf:com.google.firebase.firebase-perf.gradle.plugin:1.4.1"
     const val benManes = "com.github.ben-manes:gradle-versions-plugin:0.20.0"
 }
 
@@ -270,7 +265,6 @@ object Plugins {
     const val crashlytics = "com.google.firebase.crashlytics"
 //    const val realm = "realm-android"
     const val python = "com.chaquo.python"
-    const val perf = "com.google.firebase:perf-plugin"
     const val kotlinJetbrainAndroid = "org.jetbrains.kotlin.android"
     const val githubBenManes = "com.github.ben-manes.versions"
 }

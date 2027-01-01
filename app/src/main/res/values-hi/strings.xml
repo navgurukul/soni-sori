@@ -27,6 +27,11 @@
     <string name="neugo_run_code">कोड चलाएँ</string>
     <string name="neugo_next">अगला</string>
     <string name="neugo_finish_chapter">चैप्टर पूरा करें</string>
+    <string name="neugo_read_in">भाषा चुनें</string>
+    <string name="neugo_course_finished_title">बधाई हो!</string>
+    <string name="neugo_course_finished_text">आपने %1$s कोर्स पूरा कर लिया।</string>
+    <string name="neugo_course_finished_next">अगला कोर्स: %1$s</string>
+    <string name="neugo_course_finished_home">होम पर जाएँ</string>
     <string name="neugo_watch_video">वीडियो देखें</string>
     <string name="neugo_quiz_label">सवाल</string>
     <string name="neugo_quiz_right">बिल्कुल सही।</string>
