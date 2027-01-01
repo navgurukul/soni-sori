@@ -98,6 +98,7 @@ import org.merakilearn.neugo.SyncState
 import org.merakilearn.core.events.NeuGoEvents
 import androidx.compose.runtime.LaunchedEffect
 import org.merakilearn.ui.onboarding.OnBoardingActivity
+import org.navgurukul.progress.SharedProgress
 
 /**
  * NeuGo Academy: opens straight into learning, with no sign-in.
@@ -295,6 +296,16 @@ fun NeuGoApp(actions: Actions) {
 
     // The course whose last page was done a moment ago, until its "finished" screen has been shown.
     var justFinished by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // How far the learner is in our other apps on this phone, which they share themselves (SharedProgress).
+    // Read again on every return, so practice just done in one of them shows at once.
+    val appProgress by produceState(emptyMap<String, SharedProgress.Summary>(), pack, resumed) {
+        val packages = pack?.courses.orEmpty().filter { it.opensApp }.mapNotNull { it.appPackage }
+        value = withContext(Dispatchers.IO) {
+            packages.mapNotNull { pkg -> SharedProgress.read(context.applicationContext, pkg)?.let { pkg to it } }.toMap()
+        }
+    }
+
     val routes = stack.split("|")
     val here = routes.last().split("/")
     // These read `stack` when they are called, never a copy from an earlier frame, so a button that
@@ -411,7 +422,7 @@ fun NeuGoApp(actions: Actions) {
             }
             "app" -> content.course(here[1])?.let { AppCourseScreen(it, actions, onBack = { back() }) }
             else -> HomeTab(
-                content, progress, onMe = { stack = "me" }, onOpen = { open(it) },
+                content, progress, appProgress, onMe = { stack = "me" }, onOpen = { open(it) },
                 showRate = RateRule.shouldShow(rate, progress.done.size),
                 onRate = {
                     NeuGoEvents.log(NeuGoEvents.RATE_CARD_TAPPED)
@@ -442,7 +453,7 @@ private val memberScreens = setOf("neugo", "work")
 /** Home: the list of courses, every card the same size. */
 @Composable
 private fun HomeTab(
-    pack: ContentPack, progress: Progress, onMe: () -> Unit, onOpen: (Course) -> Unit,
+    pack: ContentPack, progress: Progress, appProgress: Map<String, SharedProgress.Summary>, onMe: () -> Unit, onOpen: (Course) -> Unit,
     showRate: Boolean, onRate: () -> Unit, onRateLater: () -> Unit,
     showRename: Boolean, onRenameSeen: () -> Unit,
 ) {
@@ -460,7 +471,7 @@ private fun HomeTab(
             Note(stringResource(R.string.neugo_home_title), size = 16f)
         }
         if (showRename) RenameCard(onRenameSeen)
-        pack.courses.forEachIndexed { i, course -> CourseCard(course, i, progress) { onOpen(course) } }
+        pack.courses.forEachIndexed { i, course -> CourseCard(course, i, progress, appProgress[course.appPackage]) { onOpen(course) } }
         if (showRate) RateCard(onRate, onRateLater)
     }
 }
@@ -501,7 +512,7 @@ private val cardColours = listOf(
 )
 
 @Composable
-private fun CourseCard(course: Course, index: Int, progress: Progress, onClick: () -> Unit) {
+private fun CourseCard(course: Course, index: Int, progress: Progress, inApp: SharedProgress.Summary?, onClick: () -> Unit) {
     val (bg, lip) = cardColours[index % cardColours.size]
     val shape = RoundedCornerShape(Dims.cardRadius)
     val next = progress.nextChapter(course)
@@ -529,8 +540,9 @@ private fun CourseCard(course: Course, index: Int, progress: Progress, onClick: 
                 )
             }
             Box(Modifier.size(54.dp).clip(CircleShape).background(NeuGo.white.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                if (course.opensApp) Icon(R.drawable.ic_neugo_out, NeuGo.white, 22.dp)
-                else Txt("${progress.percent(course)}%", display(17.sp), color = NeuGo.white)
+                // An app that isn't here yet, or is too old to share its progress, keeps the "opens outside" icon.
+                if (course.opensApp && inApp == null) Icon(R.drawable.ic_neugo_out, NeuGo.white, 22.dp)
+                else Txt("${inApp?.percent() ?: progress.percent(course)}%", display(17.sp), color = NeuGo.white)
             }
         }
     }
