@@ -144,7 +144,7 @@ private fun LangSwitch(langs: List<CourseLang>, chosen: CourseLang, onPick: (Cou
                 Modifier.weight(1f).heightIn(min = 44.dp).testTag("lang_${lang.id}").semantics { selected = on }.press { onPick(lang) }
                     .clip(CircleShape).background(if (on) NeuGo.pink else Color.Transparent),
                 contentAlignment = Alignment.Center,
-            ) { Txt(lang.label, sans(15.sp, FontWeight.Bold), color = if (on) NeuGo.white else NeuGo.ink) }
+            ) { Txt(lang.label, sans(if (langs.size > 3) 13.sp else 15.sp, FontWeight.Bold), color = if (on) NeuGo.white else NeuGo.ink) }
         }
     }
 }
