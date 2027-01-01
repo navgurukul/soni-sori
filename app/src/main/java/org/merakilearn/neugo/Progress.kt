@@ -20,6 +20,19 @@ class Progress(val done: Set<String>) {
     /** The chapter to go on with: the first one not finished. Null when the course is finished or empty. */
     fun nextChapter(course: Course): Chapter? = course.chapters.firstOrNull { !isDone(it) }
 
+    /** Every page of the course is done. A course with no pages here, such as one that opens another app, never is. */
+    fun isDone(course: Course) = course.pages.isNotEmpty() && course.pages.all { it.id in done }
+
+    /**
+     * The course to offer when [after] is finished: the next one in the list that has lessons here and
+     * is not finished, looking below it first and then from the top. Null when there is none.
+     */
+    fun nextCourse(courses: List<Course>, after: Course): Course? {
+        val at = courses.indexOfFirst { it.id == after.id }
+        if (at < 0) return null
+        return (courses.drop(at + 1) + courses.take(at)).firstOrNull { it.pages.isNotEmpty() && !isDone(it) }
+    }
+
     /** 0 to 100, by pages. */
     fun percent(course: Course): Int {
         val pages = course.pages
@@ -60,6 +73,14 @@ class ProgressStore(context: Context) {
         val next = (now.done - pageIds) + prefs.getStringSet(KEY_AWAY + account, emptySet())!!
         edit.putStringSet(KEY_AWAY + last, now.done intersect pageIds).remove(KEY_AWAY + account).putStringSet(KEY_DONE, next).apply()
         return Progress(next)
+    }
+
+    /** Forgets what [account] has read, when they delete their account. Others who share the phone keep theirs. */
+    fun forget(account: String) = synchronized(Lock) {
+        val edit = prefs.edit().remove(KEY_AWAY + account)
+        val last = prefs.getString(KEY_ACCOUNT, null)
+        if (last == null || last == account) edit.remove(KEY_DONE).remove(KEY_ACCOUNT)
+        edit.commit()
     }
 
     private companion object Lock {

@@ -89,6 +89,7 @@ import org.merakilearn.neugo.MemberData
 import org.merakilearn.neugo.MemberPath
 import org.merakilearn.neugo.EllaSync
 import org.merakilearn.neugo.EllaView
+import org.merakilearn.neugo.DeleteResult
 import org.merakilearn.neugo.MemberSync
 import org.merakilearn.neugo.Referral
 import org.merakilearn.neugo.Progress
@@ -136,6 +137,15 @@ class NeuGoHomeActivity : AppCompatActivity() {
                     GoogleAccount.client(this@NeuGoHomeActivity).signOut()
                     if (userRepo.logOut()) readUser()
                 }
+            },
+            deleteAccount = {
+                val result = memberEmail?.let { MemberSync.of(this, it).deleteAccount() } ?: DeleteResult.SIGN_IN_AGAIN
+                if (result == DeleteResult.DONE) {
+                    // Google forgets that this app was allowed in, then the app signs out as usual.
+                    GoogleAccount.client(this).revokeAccess()
+                    if (userRepo.logOut()) readUser()
+                }
+                result
             },
             isInstalled = { pkg -> packageManager.getLaunchIntentForPackage(pkg) != null },
             openApp = { pkg -> packageManager.getLaunchIntentForPackage(pkg)?.let(::startActivity) },
@@ -241,6 +251,8 @@ class Actions(
     val homeAsked: () -> Int,
     val signIn: () -> Unit,
     val signOut: () -> Unit,
+    /** Deletes a member's NeuGo account and data, on the website and here, and signs them out. */
+    val deleteAccount: suspend () -> DeleteResult,
     val isInstalled: (pkg: String) -> Boolean,
     val openApp: (pkg: String) -> Unit,
     val install: (pkg: String) -> Unit,
@@ -280,11 +292,15 @@ fun NeuGoApp(actions: Actions) {
     val mine by remember(session) { session?.data ?: MutableStateFlow(MemberData()) }.collectAsState()
     val sync by remember(session) { session?.state ?: MutableStateFlow(SyncState.WAITING) }.collectAsState()
     var centre by remember(session) { mutableStateOf(session?.centre) }
-    val ellaSync = remember(email) { email?.let { EllaSync.of(context, it) } }
+    // Null when the app was built without Ella's address: the card is not shown.
+    val ellaSync = remember(email) { email?.takeIf { EllaSync.ready }?.let { EllaSync.of(context, it) } }
     val ella by remember(ellaSync) { ellaSync?.view ?: MutableStateFlow(EllaView()) }.collectAsState()
     // True from the tap on Ella's button until the member is back: they may have signed in there.
     var wentToElla by rememberSaveable { mutableStateOf(false) }
     val renameStore = remember { RenameNoteStore(context) }
+    // Says so on Me once, after an account was deleted. Signing in again clears it.
+    var deleted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(member) { if (member) deleted = false }
     var showRename by remember { mutableStateOf(renameStore.shouldShow()) }
 
     val homeAsked = actions.homeAsked()
@@ -297,17 +313,18 @@ fun NeuGoApp(actions: Actions) {
         if (session != null && course != null) session.arrived(course)
         progress = store.read()
     }
-    // Ella is asked rarely (EllaRule), but at once when the member comes back from Ella's app.
+    // Asking signs the member in to Ella's server, so it is done only after a tap: on "Check now", or here
+    // when they are back from Ella's app. Coming back from Play without installing it does not count.
     LaunchedEffect(ellaSync, resumed) {
         if (wentToElla) {
             wentToElla = false
-            ellaSync?.checkNow()
-        } else {
-            ellaSync?.arrived()
+            if (actions.isInstalled(EllaSync.APP)) ellaSync?.checkNow()
         }
     }
     LaunchedEffect(mine) { progress = store.read() }
 
+    // The course whose last page was done a moment ago, until its "finished" screen has been shown.
+    var justFinished by rememberSaveable { mutableStateOf<String?>(null) }
     val routes = stack.split("|")
     val here = routes.last().split("/")
     // These read `stack` when they are called, never a copy from an earlier frame, so a button that
@@ -366,7 +383,7 @@ fun NeuGoApp(actions: Actions) {
                 else -> NeuGoTab(
                     path, mine, sync, waiting = !mine.toSend(course, progress).isEmpty, centre ?: actions.referral().centre,
                     onSignIn = actions.signIn, onCheck = { scope.launch { session?.checkNow(course) } },
-                    ella = ella, account = email.orEmpty(), hasElla = actions.isInstalled(EllaSync.APP),
+                    ella = ella.takeIf { ellaSync != null }, account = email.orEmpty(), hasElla = actions.isInstalled(EllaSync.APP),
                     onElla = {
                         wentToElla = true
                         if (actions.isInstalled(EllaSync.APP)) actions.openApp(EllaSync.APP) else actions.install(EllaSync.APP)
@@ -382,7 +399,11 @@ fun NeuGoApp(actions: Actions) {
             }
         } else when (here[0]) {
             "play" -> PlaygroundTab(content, actions, onOpen = { open(it) })
-            "me", in memberScreens -> MeTab(actions)
+            "me", in memberScreens -> MeTab(actions, deleted) { go("delete") }
+            "delete" -> if (member) DeleteAccountScreen(actions, onBack = { back() }) {
+                deleted = true
+                stack = "me"
+            } else MeTab(actions, deleted) { }
             "course" -> content.course(here[1])?.let { course ->
                 CourseScreen(course, progress, lang, onLang, onBack = { back() }) { chapter -> go("page/${course.id}/${chapter.id}/${progress.resumeIndex(chapter)}") }
             }
@@ -397,14 +418,36 @@ fun NeuGoApp(actions: Actions) {
                         onDone = { page ->
                             if (!page.isQuiz && !progress.isDone(page)) NeuGoEvents.log(NeuGoEvents.LESSON_COMPLETE, course.id, chapter.id)
                             val wasDone = progress.isDone(chapter)
+                            val courseWasDone = progress.isDone(course)
                             progress = store.markDone(page.id)
+                            if (!courseWasDone && progress.isDone(course)) justFinished = course.id
                             if (member && Level.has(chapter.id) && !wasDone && progress.isDone(chapter)) session?.chapterRead()
                         },
                         onPrev = { swap("page/${course.id}/${chapter.id}/${index - 1}") },
-                        onNext = { if (index + 1 < chapter.pages.size) swap("page/${course.id}/${chapter.id}/${index + 1}") else back() },
+                        onNext = {
+                            when {
+                                index + 1 < chapter.pages.size -> swap("page/${course.id}/${chapter.id}/${index + 1}")
+                                // The page that finished the course: well done, and the next course.
+                                justFinished == course.id -> {
+                                    justFinished = null
+                                    swap("finished/${course.id}")
+                                }
+                                else -> back()
+                            }
+                        },
                         onWork = if (member && Level.has(chapter.id)) ({ go("work/${chapter.id}") }) else null,
                     )
                 }
+            }
+            "finished" -> content.course(here[1])?.let { course ->
+                CourseFinishedScreen(
+                    course, progress.nextCourse(content.courses, course), lang,
+                    onNext = {
+                        stack = "home"
+                        open(it)
+                    },
+                    onHome = { stack = "home" },
+                )
             }
             "app" -> content.course(here[1])?.let { AppCourseScreen(it, actions, onBack = { back() }) }
             else -> HomeTab(

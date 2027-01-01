@@ -28,6 +28,7 @@ import org.merakilearn.R
  *
  * GET  api/app/progress  what the website has
  * POST api/app/progress  what was done here, answered with what the website has after saving it
+ * DELETE api/app/account  deletes the student and everything the website has about them
  */
 
 @JsonClass(generateAdapter = true)
@@ -97,6 +98,33 @@ enum class SyncState {
     SIGN_IN_AGAIN,
 }
 
+/** How "Delete my account" ended. */
+enum class DeleteResult {
+    /** The website has nothing about them any more, and neither has this phone. */
+    DONE,
+    SIGN_IN_AGAIN,
+    /** The website does not delete this account from the app: an admin, or a student whose account is off. */
+    ASK_NEUGO,
+    /** No network, or the website did not answer. Nothing was deleted here. */
+    FAILED;
+
+    companion object {
+        /**
+         * What the website's answer means. A 404 counts as done only when it says there is no such person
+         * ([code] "NO_RECORD"): a website without this endpoint also answers 404, and has deleted nothing.
+         */
+        fun of(status: Int, code: String?) = when {
+            status == 200 || status == 404 && code == "NO_RECORD" -> DONE
+            status == 401 -> SIGN_IN_AGAIN
+            status == 403 -> ASK_NEUGO
+            else -> FAILED
+        }
+    }
+}
+
+@JsonClass(generateAdapter = true)
+data class TrackerProblem(val code: String? = null)
+
 class SyncException(val state: SyncState) : Exception(state.name)
 
 /** Talks to the website. Every call carries a fresh Google token, so the app keeps no password or session. */
@@ -121,6 +149,25 @@ class TrackerApi(private val baseUrl: String, private val token: () -> String) {
         }
     }
 
+    /** Deletes the member's student record and all their data on the website. Call it off the main thread. */
+    fun deleteAccount(): DeleteResult = try {
+        val request = Request.Builder().url(baseUrl + "api/app/account").header("Authorization", "Bearer ${token()}").delete().build()
+        client.newCall(request).execute().use { response ->
+            val problem = if (response.isSuccessful) null else try {
+                moshi.adapter(TrackerProblem::class.java).fromJson(response.body!!.source())
+            } catch (e: com.squareup.moshi.JsonDataException) {
+                null
+            } catch (e: com.squareup.moshi.JsonEncodingException) {
+                null
+            }
+            DeleteResult.of(response.code, problem?.code)
+        }
+    } catch (e: IOException) {
+        DeleteResult.FAILED
+    } catch (e: SyncException) {
+        if (e.state == SyncState.SIGN_IN_AGAIN) DeleteResult.SIGN_IN_AGAIN else DeleteResult.FAILED
+    }
+
     companion object {
         private val client by lazy { OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build() }
 
@@ -131,8 +178,10 @@ class TrackerApi(private val baseUrl: String, private val token: () -> String) {
         }
 
         suspend fun sync(context: Context, email: String, update: TrackerUpdate): TrackerProgress = withContext(Dispatchers.IO) {
-            TrackerApi(BuildConfig.TRACKER_URL) { GoogleAccount.token(context, email) }.sync(update)
+            of(context, email).sync(update)
         }
+
+        fun of(context: Context, email: String) = TrackerApi(BuildConfig.TRACKER_URL) { GoogleAccount.token(context, email) }
     }
 }
 

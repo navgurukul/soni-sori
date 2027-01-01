@@ -13,7 +13,14 @@ import org.navgurukul.playground.editor.PythonEditorArgs
 import org.navgurukul.playground.editor.PythonEditorViewModel
 
 val viewModelModules = module {
-    viewModel { (args: PythonEditorArgs, errorColor: Int) -> PythonEditorViewModel(args, get(), get(), errorColor) }
+    viewModel { (args: PythonEditorArgs, errorColor: Int) ->
+        val app = androidApplication()
+        PythonEditorViewModel(args, get(), get(), errorColor) {
+            // The reading language the learner picked for lessons. The app module keeps it in
+            // CourseLangStore: preferences "neugo_course_lang", key "lang" ("en", "mr", "hinglish").
+            app.getSharedPreferences("neugo_course_lang", android.content.Context.MODE_PRIVATE).getString("lang", null)
+        }
+    }
 }
 
 val repoModules = module {

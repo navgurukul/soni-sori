@@ -54,8 +54,8 @@ fun NeuGoTab(
     path: MemberPath, mine: MemberData, sync: SyncState, waiting: Boolean, picked: Centre?,
     onSignIn: () -> Unit, onCheck: () -> Unit,
     onRead: (Chapter) -> Unit, onWork: () -> Unit, onWorkFor: (Chapter) -> Unit, onCentre: (Centre) -> Unit,
-    /** The member's level in Ella, the Google account they are signed in with, and whether Ella is on the phone. */
-    ella: EllaView = EllaView(), account: String = "", hasElla: Boolean = false,
+    /** The member's level in Ella (null hides the card), the Google account they are signed in with, and whether Ella is on the phone. */
+    ella: EllaView? = null, account: String = "", hasElla: Boolean = false,
     onElla: () -> Unit = {}, onCheckElla: () -> Unit = {},
 ) {
     Column(
@@ -77,7 +77,7 @@ fun NeuGoTab(
                 sans(15.sp, FontWeight.Bold), color = NeuGo.brandDeep,
             )
         }
-        EllaCard(ella, account, hasElla, onElla, onCheckElla)
+        if (ella != null) EllaCard(ella, account, hasElla, onSignIn, onElla, onCheckElla)
         CentreCard(mine.siteCentre, picked, onCentre)
     }
 }
@@ -87,7 +87,7 @@ fun NeuGoTab(
  * sign in to Ella with the same Google account.
  */
 @Composable
-private fun EllaCard(ella: EllaView, account: String, hasElla: Boolean, onElla: () -> Unit, onCheck: () -> Unit) {
+private fun EllaCard(ella: EllaView, account: String, hasElla: Boolean, onSignIn: () -> Unit, onElla: () -> Unit, onCheck: () -> Unit) {
     val level = ella.level
     val open = stringResource(if (hasElla) R.string.neugo_ella_open else R.string.neugo_ella_get)
     Card(Modifier.fillMaxWidth().testTag("member_ella"), gap = 8.dp) {
@@ -99,8 +99,10 @@ private fun EllaCard(ella: EllaView, account: String, hasElla: Boolean, onElla: 
             }
             Note(stringResource(R.string.neugo_ella_from))
             TextLink(open, Modifier.testTag("ella_open"), color = NeuGo.brandDeep, onClick = onElla)
+            TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
         } else when (ella.state) {
-            EllaState.NOT_IN_ELLA -> {
+            // Not asked yet, or Ella does not know this account: the same two steps.
+            EllaState.WAITING, EllaState.NOT_IN_ELLA -> {
                 Note(stringResource(R.string.neugo_ella_sign_in, account), Modifier.testTag("ella_sign_in"), color = NeuGo.ink)
                 MainButton(open, "ella_open", bg = NeuGo.pink, lip = NeuGo.pinkDeep, onClick = onElla)
                 TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
@@ -109,8 +111,12 @@ private fun EllaCard(ella: EllaView, account: String, hasElla: Boolean, onElla: 
                 Note(stringResource(R.string.neugo_ella_failed), Modifier.testTag("ella_failed"), color = NeuGo.pinkDeep)
                 TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
             }
-            // Signed out of Google: the note at the top of the tab already asks them to sign in again.
-            else -> Note(stringResource(R.string.neugo_ella_waiting), Modifier.testTag("ella_waiting"))
+            EllaState.SIGN_IN_AGAIN -> {
+                Note(stringResource(R.string.neugo_ella_google), Modifier.testTag("ella_google"), color = NeuGo.pinkDeep)
+                TextLink(stringResource(R.string.neugo_me_sign_in), Modifier.testTag("ella_google_sign_in"), onClick = onSignIn)
+                TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
+            }
+            EllaState.DONE -> Unit // always comes with a level
         }
     }
 }

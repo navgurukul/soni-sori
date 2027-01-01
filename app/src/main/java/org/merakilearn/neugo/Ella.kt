@@ -29,7 +29,8 @@ import org.merakilearn.BuildConfig
  *   1. POST auth/v1/token?grant_type=id_token   the member's Google token for an Ella sign-in
  *   2. GET  functions/v1/ella/v1/levels          their place on Ella's level map (it only reads)
  *
- * The level is kept on the phone, so the tab shows it with no internet.
+ * Step 1 makes an empty sign-in in Ella for someone who never used it, so Ella is asked only after the
+ * member taps. The level is kept on the phone, so the tab shows it with no internet.
  */
 data class EllaLevel(val number: Int, val of: Int, val name: String)
 
@@ -65,19 +66,7 @@ data class EllaSession(@Json(name = "access_token") val accessToken: String, @Js
 @JsonClass(generateAdapter = true)
 data class EllaSignIn(val provider: String, @Json(name = "id_token") val idToken: String)
 
-/** When the phone may ask Ella. A level moves slowly, so it is asked for rarely. */
 object EllaRule {
-    const val ASK_EVERY_MINUTES = 6 * 60L
-
-    /** Someone told to sign in to Ella may do it and come straight back. */
-    const val ASK_AGAIN_MINUTES = 15L
-
-    fun mayAsk(state: EllaState, lastAsked: Long, now: Long): Boolean {
-        val wait = if (state == EllaState.DONE) ASK_EVERY_MINUTES else ASK_AGAIN_MINUTES
-        // A clock that was set back must not stop it for good.
-        return now < lastAsked || now - lastAsked >= TimeUnit.MINUTES.toMillis(wait)
-    }
-
     /** What Ella's answer to the level map means. */
     fun stateFor(code: Int) = when (code) {
         // 404 with code "no_learner": the account has no learner in Ella.
@@ -130,7 +119,7 @@ class EllaApi(private val baseUrl: String, private val key: String, private val 
     }
 }
 
-/** The level and when Ella was last asked, in the member's own file. */
+/** The level, in the member's own file. */
 class EllaStore(context: Context, email: String) {
     private val prefs = context.applicationContext.getSharedPreferences("neugo_ella_${MemberStore.accountKey(email)}", Context.MODE_PRIVATE)
 
@@ -140,15 +129,17 @@ class EllaStore(context: Context, email: String) {
         return EllaView(level, EllaState.entries.firstOrNull { it.name == prefs.getString(STATE, null) } ?: EllaState.WAITING)
     }
 
-    fun lastAsked() = prefs.getLong(ASKED, 0)
-
     /** Keeps the answer. A level read earlier stays unless Ella says the account has no learner. */
-    fun write(view: EllaView, at: Long) {
+    fun write(view: EllaView) {
         prefs.edit().apply {
-            putString(STATE, view.state.name).putLong(ASKED, at)
+            putString(STATE, view.state.name)
             if (view.level != null) putInt(NUMBER, view.level.number).putInt(OF, view.level.of).putString(NAME, view.level.name)
             else remove(NUMBER).remove(OF).remove(NAME)
         }.apply()
+    }
+
+    fun forget() {
+        prefs.edit().clear().commit()
     }
 
     private companion object {
@@ -156,7 +147,6 @@ class EllaStore(context: Context, email: String) {
         const val OF = "level_of"
         const val NAME = "level_name"
         const val STATE = "state"
-        const val ASKED = "last_asked"
     }
 }
 
@@ -169,27 +159,27 @@ class EllaSync private constructor(private val context: Context, private val ema
 
     val view: StateFlow<EllaView> get() = _view
 
-    /** The member opened the app or came back to it. */
-    suspend fun arrived() {
-        if (EllaRule.mayAsk(_view.value.state, store.lastAsked(), System.currentTimeMillis()) && online()) ask()
-    }
-
     /** The member asked to check now, or came back from Ella. */
     suspend fun checkNow() {
         if (online()) ask() else _view.value = _view.value.copy(state = EllaState.FAILED)
     }
 
+    /** In turn with a request still on its way, whose answer must not be kept after this. */
+    private suspend fun forget() = oneAtATime.withLock {
+        store.forget()
+        _view.value = EllaView()
+    }
+
     private suspend fun ask() = oneAtATime.withLock {
         withContext(Dispatchers.IO) {
-            val now = System.currentTimeMillis()
             val next = try {
                 EllaView(api.level(), EllaState.DONE)
             } catch (e: EllaException) {
                 // Only "no learner" takes away a level read before; a failed try keeps showing it.
                 EllaView(_view.value.level.takeIf { e.state != EllaState.NOT_IN_ELLA }, e.state)
             }
-            // A failed try is not remembered, so the next visit asks again.
-            if (next.state == EllaState.DONE || next.state == EllaState.NOT_IN_ELLA) store.write(next, now)
+            // A failed try is not remembered.
+            if (next.state == EllaState.DONE || next.state == EllaState.NOT_IN_ELLA) store.write(next)
             _view.value = next
         }
     }
@@ -209,10 +199,19 @@ class EllaSync private constructor(private val context: Context, private val ema
         /** Ella's app on Play. */
         const val APP = "org.navgurukul.ellatutor"
 
+        /** False in a build that was not given Ella's address and key (app/build.gradle.kts). */
+        val ready = BuildConfig.ELLA_URL.isNotEmpty() && BuildConfig.ELLA_KEY.isNotEmpty()
+
         private val all = mutableMapOf<String, EllaSync>()
 
         fun of(context: Context, email: String): EllaSync = synchronized(all) {
             all.getOrPut(MemberStore.accountKey(email)) { EllaSync(context.applicationContext, email) }
+        }
+
+        /** Removes the level this phone keeps for the account, when they delete their account. */
+        suspend fun forget(context: Context, email: String) {
+            of(context, email).forget()
+            synchronized(all) { all.remove(MemberStore.accountKey(email)) }
         }
     }
 }

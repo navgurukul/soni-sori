@@ -52,4 +52,34 @@ class ProgressTest {
         assertNull(Progress(emptySet()).nextChapter(empty))
         assertFalse(Progress(emptySet()).isDone(Chapter("c0", "Empty", emptyList())))
     }
+
+    private fun lessons(id: String, vararg pages: String) =
+        Course(id = id, name = id, kind = "lessons", chapters = listOf(Chapter("$id-c", id, pages.map(::page))))
+    private val first = lessons("first", "f1", "f2")
+    private val inApp = Course(id = "in-app", name = "In app", kind = "app")
+    private val third = lessons("third", "t1")
+    private val all = listOf(first, inApp, third)
+
+    @Test
+    fun `a course is finished when every page is done, and a course with no pages never is`() {
+        assertFalse(Progress(setOf("f1")).isDone(first))
+        assertTrue(Progress(setOf("f1", "f2")).isDone(first))
+        assertFalse(Progress(setOf("f1", "f2")).isDone(inApp))
+    }
+
+    @Test
+    fun `the next course is the one below with lessons here, passing over a course that opens an app`() {
+        assertEquals(third, Progress(setOf("f1", "f2")).nextCourse(all, first))
+    }
+
+    @Test
+    fun `after the last course, the next is one from the top that is not finished`() {
+        assertEquals(first, Progress(setOf("t1")).nextCourse(all, third))
+    }
+
+    @Test
+    fun `there is no next course when every course with lessons is finished`() {
+        assertNull(Progress(setOf("f1", "f2", "t1")).nextCourse(all, third))
+        assertNull(Progress(emptySet()).nextCourse(all, lessons("not-in-the-list", "z")))
+    }
 }

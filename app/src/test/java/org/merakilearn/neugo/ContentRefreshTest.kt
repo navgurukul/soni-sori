@@ -67,7 +67,8 @@ class ContentRefreshTest {
         assertTrue(noAnswer != withVersion(bundled.version + 1))
         assertEquals(Outcome.BAD_PACK, run(Fake({ bundled.version + 1 }, { noAnswer })))
         assertNull(saved)
-        assertEquals(Outcome.BAD_PACK, run(Fake({ 9 }, { """{"version": 9, "courses": []}""" })))
+        val next = bundled.version + 1
+        assertEquals(Outcome.BAD_PACK, run(Fake({ next }, { """{"version": $next, "courses": []}""" })))
         assertNull(saved)
     }
 

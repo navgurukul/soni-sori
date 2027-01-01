@@ -152,6 +152,12 @@ class MemberStore(context: Context, email: String) {
     /** Gives this account its own course progress on a phone where someone else was signed in before. */
     fun claim(progress: ProgressStore, course: Course) = progress.switchTo(account, course.pages.map { it.id }.toSet())
 
+    /** Removes everything this phone keeps for the account. */
+    fun forget(progress: ProgressStore) {
+        prefs.edit().clear().commit()
+        progress.forget(account)
+    }
+
     fun read() = MemberData(
         work = texts(LINK).mapValues { (id, link) -> Work(link, prefs.getString(NOTE + id, "").orEmpty()) },
         unsent = set(UNSENT),
