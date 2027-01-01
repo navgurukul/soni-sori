@@ -112,6 +112,7 @@
             </HorizontalScrollView>
 
             <TextView
+                android:id="@+id/tvExplainFixLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -138,6 +139,7 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvExplainWrongLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/explain_wrong"
@@ -156,6 +158,7 @@
                     android:textColor="@color/explain_text" />
 
                 <TextView
+                    android:id="@+id/tvExplainRightLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"

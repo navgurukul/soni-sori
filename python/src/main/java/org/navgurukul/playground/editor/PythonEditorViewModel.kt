@@ -20,7 +20,9 @@ class PythonEditorViewModel(
     private val pythonEditorArgs: PythonEditorArgs,
     private val pythonRepository: PythonRepository,
     private val stringProvider: StringProvider,
-    private val errorColor: Int
+    private val errorColor: Int,
+    /** The language the learner reads lessons in. Read at each run, so a change shows on the next error. */
+    private val readingLanguage: () -> String? = { null }
 ) : BaseViewModel<PythonEditorViewEvents, PythonEditorViewState>(PythonEditorViewState()) {
 
     companion object {
@@ -148,7 +150,9 @@ class PythonEditorViewModel(
             if (error != null) {
                 updateError(error)
                 // Added under the error, never in place of it. If explaining fails, the error still shows.
-                val explanation = runCatching { PythonErrorExplainer.explain(error, viewState.code) }.getOrNull()
+                val explanation = runCatching {
+                    PythonErrorExplainer.explain(error, viewState.code, runCatching { readingLanguage() }.getOrNull())
+                }.getOrNull()
                 if (explanation != null) {
                     setState { copy(explanation = explanation) }
                 }
