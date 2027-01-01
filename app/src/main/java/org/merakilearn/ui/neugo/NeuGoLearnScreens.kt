@@ -396,7 +396,7 @@ private fun LessonBlock(b: Block, actions: Actions, runnable: Boolean) {
         "table" -> Table(b)
         "app" -> b.id?.let { pkg ->
             val installed = actions.isInstalled(pkg)
-            AppRow(pkg.substringAfterLast('.'), b.v.orEmpty(), installed, 0, about = b.alt) { if (installed) actions.openApp(pkg) else actions.install(pkg) }
+            AppRow(pkg.substringAfterLast('.'), b.v.orEmpty(), installed, 0, about = b.alt, open = word("neugo_open"), install = word("neugo_install")) { if (installed) actions.openApp(pkg) else actions.install(pkg) }
         }
     }
 }
@@ -593,8 +593,12 @@ private val otherApps = listOf(
     "Ella" to "org.navgurukul.ellatutor",
 )
 
+// [open] and [install] are the button's words when the row sits in a lesson, which has its own language.
 @Composable
-private fun AppRow(id: String, name: String, installed: Boolean, index: Int, about: String? = null, onClick: () -> Unit) {
+private fun AppRow(
+    id: String, name: String, installed: Boolean, index: Int, about: String? = null,
+    open: String = stringResource(R.string.neugo_open), install: String = stringResource(R.string.neugo_install), onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(22.dp)
     Row(
         Modifier.fillMaxWidth().testTag("app_$id").press(onClick = onClick).clip(shape).background(NeuGo.white)
@@ -608,8 +612,8 @@ private fun AppRow(id: String, name: String, installed: Boolean, index: Int, abo
             Txt(name, display(18.sp, lineHeight = 22.sp))
             Note(about ?: stringResource(if (installed) R.string.neugo_on_phone else R.string.neugo_not_on_phone), size = 14f)
         }
-        if (installed) Pill(stringResource(R.string.neugo_open))
-        else Pill(stringResource(R.string.neugo_install), Modifier.border(1.5.dp, NeuGo.brand, CircleShape), bg = NeuGo.white, fg = NeuGo.brandDeep)
+        if (installed) Pill(open)
+        else Pill(install, Modifier.border(1.5.dp, NeuGo.brand, CircleShape), bg = NeuGo.white, fg = NeuGo.brandDeep)
     }
 }
 
