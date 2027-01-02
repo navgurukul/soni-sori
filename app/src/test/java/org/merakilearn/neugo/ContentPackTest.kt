@@ -84,6 +84,32 @@ class ContentPackTest {
     }
 
     @Test
+    fun `chapter names follow the language, and app names stay as they are`() {
+        fun name(lang: CourseLang, id: String) = chapters(lang).first { it.id == id }.name
+        assertEquals("NeuGo में आपका स्वागत है", name(CourseLang.HINDI, "welcome"))
+        assertEquals("NeuGo mein aapka swagat hai", name(CourseLang.HINGLISH, "welcome"))
+        assertEquals("Google Docs", name(CourseLang.HINDI, "google-docs"))
+        val heads = chapters(CourseLang.HINDI).flatMap { it.pages }.first { it.id == "google-sheets-assessment" }
+            .blocks.flatMap { it.head }
+        assertTrue(heads.isNotEmpty() && heads.none { it == "Column" || it == "No." })
+    }
+
+    @Test
+    fun `long guides and the Google Sheets assessment are in the reader's language`() {
+        fun blocks(lang: CourseLang, id: String) = chapters(lang).flatMap { it.pages }.first { it.id == id }.blocks
+        fun marathi(text: String) = text.any { it in '\u0900'..'\u097F' }
+        listOf("google-sheets-assessment", "induction-phase-0-macbook-exploration-guide", "google-docs-learning-resource-guide").forEach { id ->
+            val blocks = blocks(CourseLang.MARATHI, id)
+            // Names such as "Google Chrome" stay in English, whole sentences do not.
+            assertEquals(id, emptyList<String>(), blocks.mapNotNull { it.v }.filter { !marathi(it) && it.split(" ").size > 7 })
+            assertEquals(id, emptyList<String>(), blocks.flatMap { it.head }.filterNot(::marathi))
+        }
+        val english = blocks(CourseLang.ENGLISH, "google-sheets-assessment")
+        val hinglish = Regex("\\b(hai|hain|mein|karein|banayein|aur)\\b")
+        assertEquals(emptyList<String>(), (english.mapNotNull { it.v } + english.flatMap { it.cols.flatten() }).filter(hinglish::containsMatchIn))
+    }
+
+    @Test
     fun `a member's chapters are found in whichever course they are`() {
         val member = pack.memberCourse!!
         assertEquals(Level.entries.flatMap { it.chapterIds }, member.chapters.map { it.id })
