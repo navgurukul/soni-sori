@@ -87,6 +87,8 @@ import org.merakilearn.neugo.Level
 import org.merakilearn.neugo.Member
 import org.merakilearn.neugo.MemberData
 import org.merakilearn.neugo.MemberPath
+import org.merakilearn.neugo.EllaSync
+import org.merakilearn.neugo.EllaView
 import org.merakilearn.neugo.DeleteResult
 import org.merakilearn.neugo.MemberSync
 import org.merakilearn.neugo.Referral
@@ -291,6 +293,11 @@ fun NeuGoApp(actions: Actions) {
     val mine by remember(session) { session?.data ?: MutableStateFlow(MemberData()) }.collectAsState()
     val sync by remember(session) { session?.state ?: MutableStateFlow(SyncState.WAITING) }.collectAsState()
     var centre by remember(session) { mutableStateOf(session?.centre) }
+    // Null when the app was built without Ella's address: the card is not shown.
+    val ellaSync = remember(email) { email?.takeIf { EllaSync.ready }?.let { EllaSync.of(context, it) } }
+    val ella by remember(ellaSync) { ellaSync?.view ?: MutableStateFlow(EllaView()) }.collectAsState()
+    // True from the tap on Ella's button until the member is back: they may have signed in there.
+    var wentToElla by rememberSaveable { mutableStateOf(false) }
     val renameStore = remember { RenameNoteStore(context) }
     // Says so on Me once, after an account was deleted. Signing in again clears it.
     var deleted by rememberSaveable { mutableStateOf(false) }
@@ -306,6 +313,14 @@ fun NeuGoApp(actions: Actions) {
         val course = pack?.memberCourse
         if (session != null && course != null) session.arrived(course)
         progress = store.read()
+    }
+    // Asking signs the member in to Ella's server, so it is done only after a tap: on "Check now", or here
+    // when they are back from Ella's app. Coming back from Play without installing it does not count.
+    LaunchedEffect(ellaSync, resumed) {
+        if (wentToElla) {
+            wentToElla = false
+            if (actions.isInstalled(EllaSync.APP)) ellaSync?.checkNow()
+        }
     }
     LaunchedEffect(mine) { progress = store.read() }
 
@@ -379,6 +394,12 @@ fun NeuGoApp(actions: Actions) {
                 else -> NeuGoTab(
                     path, mine, sync, waiting = !mine.toSend(course, progress).isEmpty, centre ?: actions.referral().centre,
                     onSignIn = actions.signIn, onCheck = { scope.launch { session?.checkNow(course) } },
+                    ella = ella.takeIf { ellaSync != null }, account = email.orEmpty(), hasElla = actions.isInstalled(EllaSync.APP),
+                    onElla = {
+                        wentToElla = true
+                        if (actions.isInstalled(EllaSync.APP)) actions.openApp(EllaSync.APP) else actions.install(EllaSync.APP)
+                    },
+                    onCheckElla = { scope.launch { ellaSync?.checkNow() } },
                     onRead = { go(page(it, progress.resumeIndex(it))) },
                     onWork = { go("work") }, onWorkFor = { go("work/${it.id}") },
                     onCentre = {

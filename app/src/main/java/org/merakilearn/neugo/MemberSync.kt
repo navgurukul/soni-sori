@@ -115,6 +115,7 @@ class MemberSync private constructor(private val context: Context, private val e
             if (result == DeleteResult.DONE) {
                 SyncWorker.cancel(context)
                 store.forget(progress)
+                EllaSync.forget(context, email)
                 _data.value = MemberData()
                 _state.value = SyncState.WAITING
                 forget(email)

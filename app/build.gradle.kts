@@ -33,6 +33,11 @@ android {
         val trackerUrl = project.findProperty("trackerUrl") ?: "https://main.d3jd1kav9v82mt.amplifyapp.com/"
         buildConfigField("String", "TRACKER_URL", "\"$trackerUrl\"")
 
+        // Ella's server and its publishable key, for a NeuGo member's communication level (neugo/Ella.kt).
+        // Set with -PellaUrl=https://.../ -PellaKey=... when building. Without both, the level card is not shown.
+        buildConfigField("String", "ELLA_URL", "\"${(project.findProperty("ellaUrl") as String?).orEmpty()}\"")
+        buildConfigField("String", "ELLA_KEY", "\"${(project.findProperty("ellaKey") as String?).orEmpty()}\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
