@@ -95,6 +95,14 @@ class ContentPackTest {
     }
 
     @Test
+    fun `the Google Sheets assessment is in Marathi`() {
+        val blocks = chapters(CourseLang.MARATHI).flatMap { it.pages }.first { it.id == "google-sheets-assessment" }.blocks
+        fun marathi(text: String) = text.any { it in '\u0900'..'\u097F' }
+        assertEquals(emptyList<String>(), blocks.filter { it.t != "table" }.mapNotNull { it.v }.filterNot(::marathi))
+        assertEquals(emptyList<String>(), blocks.flatMap { it.head }.filterNot(::marathi))
+    }
+
+    @Test
     fun `a member's chapters are found in whichever course they are`() {
         val member = pack.memberCourse!!
         assertEquals(Level.entries.flatMap { it.chapterIds }, member.chapters.map { it.id })
