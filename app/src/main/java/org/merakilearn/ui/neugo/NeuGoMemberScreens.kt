@@ -99,22 +99,22 @@ private fun EllaCard(ella: EllaView, account: String, hasElla: Boolean, onSignIn
             }
             Note(stringResource(R.string.neugo_ella_from))
             TextLink(open, Modifier.testTag("ella_open"), color = NeuGo.brandDeep, onClick = onElla)
-            TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
+            TextLink(stringResource(R.string.neugo_ella_check), Modifier.testTag("ella_check"), onClick = onCheck)
         } else when (ella.state) {
             // Not asked yet, or Ella does not know this account: the same two steps.
             EllaState.WAITING, EllaState.NOT_IN_ELLA -> {
                 Note(stringResource(R.string.neugo_ella_sign_in, account), Modifier.testTag("ella_sign_in"), color = NeuGo.ink)
                 MainButton(open, "ella_open", bg = NeuGo.pink, lip = NeuGo.pinkDeep, onClick = onElla)
-                TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
+                TextLink(stringResource(R.string.neugo_ella_check), Modifier.testTag("ella_check"), onClick = onCheck)
             }
             EllaState.FAILED -> {
                 Note(stringResource(R.string.neugo_ella_failed), Modifier.testTag("ella_failed"), color = NeuGo.pinkDeep)
-                TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
+                TextLink(stringResource(R.string.neugo_ella_check), Modifier.testTag("ella_check"), onClick = onCheck)
             }
             EllaState.SIGN_IN_AGAIN -> {
                 Note(stringResource(R.string.neugo_ella_google), Modifier.testTag("ella_google"), color = NeuGo.pinkDeep)
                 TextLink(stringResource(R.string.neugo_me_sign_in), Modifier.testTag("ella_google_sign_in"), onClick = onSignIn)
-                TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("ella_check"), onClick = onCheck)
+                TextLink(stringResource(R.string.neugo_ella_check), Modifier.testTag("ella_check"), onClick = onCheck)
             }
             EllaState.DONE -> Unit // always comes with a level
         }
@@ -135,7 +135,13 @@ private fun SyncNote(sync: SyncState, waiting: Boolean, onSignIn: () -> Unit, on
     val fine = sync == SyncState.DONE || sync == SyncState.WAITING || waiting
     Column {
         Note(stringResource(text), Modifier.testTag("member_sync"), color = if (fine) NeuGo.ink else NeuGo.pinkDeep)
-        if (sync != SyncState.SIGN_IN_AGAIN) TextLink(stringResource(R.string.neugo_sync_check), Modifier.testTag("member_check"), onClick = onCheck)
+        // The link says what a tap does here, as "Check now" alone did not tell a member what is checked.
+        val check = when (sync) {
+            SyncState.NOT_ON_SITE -> R.string.neugo_sync_check_added
+            SyncState.FAILED -> R.string.neugo_sync_check_again
+            else -> R.string.neugo_sync_check_progress
+        }
+        if (sync != SyncState.SIGN_IN_AGAIN) TextLink(stringResource(check), Modifier.testTag("member_check"), onClick = onCheck)
         else TextLink(stringResource(R.string.neugo_me_sign_in), Modifier.testTag("member_sign_in"), onClick = onSignIn)
     }
 }
@@ -144,21 +150,35 @@ private fun SyncNote(sync: SyncState, waiting: Boolean, onSignIn: () -> Unit, on
 private fun levelName(level: Level) =
     level.letter?.let { stringResource(R.string.neugo_member_level_name, it) } ?: stringResource(R.string.neugo_member_level_start)
 
+/** What the level teaches, in the website's words, so that the letter means something. */
+@Composable
+private fun levelAbout(level: Level) = stringResource(
+    when (level) {
+        Level.START -> R.string.neugo_level_about_start
+        Level.A -> R.string.neugo_level_about_a
+        Level.B -> R.string.neugo_level_about_b
+        Level.C -> R.string.neugo_level_about_c
+        Level.D -> R.string.neugo_level_about_d
+    },
+)
+
 @Composable
 private fun LevelCard(path: MemberPath, onRead: (Chapter) -> Unit, onWorkFor: (Chapter) -> Unit) {
     Card(Modifier.fillMaxWidth().testTag("member_level"), gap = 10.dp) {
         Column {
             Label(stringResource(R.string.neugo_member_level))
             Txt(levelName(path.level), display(28.sp, lineHeight = 34.sp))
+            Note(stringResource(R.string.neugo_member_level_why), Modifier.testTag("member_level_why"))
         }
         Level.entries.forEach { level ->
             val done = path.doneIn(level)
             val all = path.chapters(level).size
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Txt(levelName(level), sans(15.sp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Txt(levelName(level), sans(15.sp, FontWeight.Bold), Modifier.weight(1f))
                     Note(stringResource(R.string.neugo_member_level_count, done, all), size = 14f)
                 }
+                Note(levelAbout(level), Modifier.testTag("level_about_${level.name}"), size = 14f)
                 ProgressBar(if (all == 0) 0f else done.toFloat() / all, fill = if (done == all) NeuGo.green else NeuGo.brand)
             }
         }
