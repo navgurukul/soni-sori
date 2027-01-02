@@ -11,6 +11,12 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- The app shows no ads. The analytics library adds these by itself; take them out, so the app
+         never reads the phone's advertising id. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
+
 
     <!-- Our other apps: courses that live in them open them directly. -->
     <queries>
