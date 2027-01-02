@@ -29,7 +29,9 @@ class LoginRepository(
 //                null
 //            }
 //            val loginRequest = LoginRequest(authToken, id = id, language = corePreferences.selectedLanguage)
-            val loginRequest = LoginRequest(authToken,  language = corePreferences.selectedLanguage)
+            // The server turns the whole sign-in down for a language it does not list.
+            val lang = corePreferences.selectedLanguage.lowercase().takeIf { it in setOf("hi", "en", "te", "ta") } ?: "en"
+            val loginRequest = LoginRequest(authToken, language = lang)
             val response = applicationApi.initLoginAsync(loginRequest)
 //            if (isFakeLogin) {
 //                userRepo.resetFakeLogin()
@@ -37,10 +39,18 @@ class LoginRepository(
             userRepo.saveUserLoginResponse(response)
             response
         } catch (ex: Exception) {
+            // The server's own refusal (an HTTP error) is told apart from no network or an answer the app
+            // could not read, so the learner is not told their email is taken when it is not.
+            lastSignInRefused = ex is retrofit2.HttpException
+            FirebaseCrashlytics.getInstance().log("sign-in failed: " + ((ex as? retrofit2.HttpException)?.let { "HTTP ${it.code()}" } ?: ex.javaClass.simpleName))
             FirebaseCrashlytics.getInstance().recordException(ex)
             null
         }
     }
+
+    /** True when the last sign-in was turned down by the server itself. */
+    @Volatile var lastSignInRefused = false
+        private set
 
 //    suspend fun performFakeSignUp(): LoginResponse? {
 //        return try {

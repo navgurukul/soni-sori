@@ -1,5 +1,6 @@
 package org.merakilearn.ui.onboarding
 
+import org.merakilearn.ui.neugo.NeuGoHomeActivity
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -86,7 +87,7 @@ class OnBoardingActivity : AppCompatActivity() {
         viewModel.viewEvents.observe(this) {
             when (it) {
                 is OnBoardingViewEvents.ShowMainScreen -> {
-                    MainActivity.launch(this, it.pathwayId)
+                    NeuGoHomeActivity.launch(this)
                     finish()
                 }
 

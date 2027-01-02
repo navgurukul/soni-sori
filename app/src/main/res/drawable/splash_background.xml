@@ -1,10 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What shows the moment the app is tapped: the NeuGo Academy logo on the app's own background. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/meraki_backgroundColor"/>
-    <item android:gravity="center" android:top="-100dp">
-        <bitmap
-            android:gravity="center"
-            android:src="@drawable/splash_icon" />
-    </item>
-
-
+    <item android:drawable="@color/neugo_splash_bg"/>
+    <item
+        android:width="220dp"
+        android:height="99dp"
+        android:gravity="center"
+        android:drawable="@drawable/neugo_logo" />
 </layer-list>

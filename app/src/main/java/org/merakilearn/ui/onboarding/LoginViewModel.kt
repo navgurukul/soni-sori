@@ -12,6 +12,8 @@ class LoginViewModel(
         emit(loginRepository.loginWithAuthToken(authToken))
     }
 
+    val signInRefused get() = loginRepository.lastSignInRefused
+
     fun logOut() = liveData {
         emit(loginRepository.logOut())
     }

@@ -82,9 +82,10 @@
 
         <ImageView
             android:id="@+id/logoImageView"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:src="@drawable/splash_icon"
+            android:layout_width="220dp"
+            android:layout_height="99dp"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/neugo_logo"
             android:visibility="gone"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

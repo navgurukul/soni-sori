@@ -37,4 +37,7 @@
         <item>@color/code_text_dark</item>
     </array>
 
+    <!-- The NeuGo screens' background, for the opening screen. -->
+    <color name="neugo_splash_bg">#F5F0FC</color>
+
 </resources>

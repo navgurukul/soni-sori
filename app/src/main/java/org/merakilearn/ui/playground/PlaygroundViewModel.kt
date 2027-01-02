@@ -4,11 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.viewModelScope
-import com.amazonaws.auth.BasicSessionCredentials
-import com.amazonaws.regions.Regions
-import com.amazonaws.services.s3.AmazonS3Client
-import com.amazonaws.services.s3.model.ObjectMetadata
-import com.amazonaws.services.s3.model.PutObjectRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -16,8 +11,6 @@ import org.merakilearn.R
 import org.merakilearn.datasource.PlaygroundRepo
 import org.merakilearn.datasource.model.PlaygroundItemModel
 import org.merakilearn.datasource.model.PlaygroundTypes
-import org.merakilearn.datasource.network.model.ProjectNameAndUrl
-import org.merakilearn.repo.ScratchRepository
 import org.merakilearn.util.webide.ROOT_PATH
 import org.merakilearn.util.webide.project.ProjectManager
 import org.navgurukul.commonui.platform.BaseViewModel
@@ -34,7 +27,6 @@ import java.util.*
 class PlaygroundViewModel(
     private val repository: PlaygroundRepo,
     private val pythonRepository: PythonRepository,
-    private val scratchRepository: ScratchRepository,
     private val context: Context
 ) :
     BaseViewModel<PlaygroundViewEvents, PlaygroundViewState>(PlaygroundViewState()) {
@@ -51,7 +43,6 @@ class PlaygroundViewModel(
             is PlaygroundActions.RefreshLayout -> init()
             is PlaygroundActions.DeleteFile -> deleteFile(action.file)
             is PlaygroundActions.DeleteWebFile -> deleteWebFile(action.project)
-            is PlaygroundActions.ShareAsUrl -> shareAsUrl(action.file, action.context)
         }
     }
 
@@ -109,18 +100,6 @@ class PlaygroundViewModel(
                 )
             )
         }
-        val savedFiles2 = scratchRepository.fetchSavedFiles()
-        for (file in savedFiles2) {
-            playgroundsList.add(
-                PlaygroundItemModel(
-                    PlaygroundTypes.SCRATCH_FILE,
-                    name = file.name.removeSuffix(".sb3"),
-                    file = file,
-                    iconResource = R.drawable.ic_scratch
-                )
-            )
-        }
-
         // Fetch savedFiles3 from contents
         val contents = File(context.ROOT_PATH()).list { dir, name ->
             dir.isDirectory && name != ".git" && ProjectManager.isValid(
@@ -163,23 +142,15 @@ class PlaygroundViewModel(
                     playgroundItemModel.file
                 )
             )
-            PlaygroundTypes.SCRATCH -> _viewEvents.postValue(PlaygroundViewEvents.OpenScratch)
             PlaygroundTypes.WEB_DEV_IDE -> _viewEvents.postValue(PlaygroundViewEvents.OpenDialogToCreateWebProject)
             PlaygroundTypes.WEB_IDE_FILES -> playgroundItemModel.webFile?.let { webFile ->
                 _viewEvents.postValue(PlaygroundViewEvents.OpenWebIDE(webFile))
             }
-            PlaygroundTypes.SCRATCH_FILE -> _viewEvents.postValue(
-                PlaygroundViewEvents.OpenScratchWithFile(
-                    playgroundItemModel.file
-                )
-            )
-            PlaygroundTypes.ARDUINO -> _viewEvents.postValue(PlaygroundViewEvents.OpenArduinoBlockly)
         }
     }
 
     private fun deleteFile(file: File) {
         viewModelScope.launch {
-            scratchRepository.deleteFile(file)
             pythonRepository.deleteFile(file)
             init()
         }
@@ -191,84 +162,14 @@ class PlaygroundViewModel(
         }
     }
 
-    private fun shareAsUrl(file: File, context: Context) {
-        if(file.extension != "sb3"){
-            Toast.makeText(context,"Sorry!, currently we can only share scratch files", Toast.LENGTH_LONG).show()
-            return
-        }
-        viewModelScope.launch {
-            Toast.makeText(
-                context,
-                "Please wait while we upload your file to cloud.",
-                Toast.LENGTH_LONG
-            )
-                .show()
-            val response = repository.getUploadCredentials()
-            response?.data?.let {
-                val shareUrl = "https://scratch.merakilearn.org/project/" +
-                        "${it.Key.removeSuffix(".sb3").removePrefix("scratch/")}"
-                val shareUrl2 = "https://${it.Bucket}.s3.ap-south-1.amazonaws.com/${it.Key}"
-                uploadObjectToS3(
-                    file,
-                    it.Bucket,
-                    it.Credentials.AccessKeyId,
-                    it.Credentials.SecretAccessKey,
-                    it.Credentials.SessionToken,
-                    it.Key,
-                    it.projectId,
-                    shareUrl2
-                )
-                val i = Intent(Intent.ACTION_SEND)
-                i.type = "text/plain"
-                i.putExtra(Intent.EXTRA_SUBJECT, "Sharing URL")
-                i.putExtra(Intent.EXTRA_TEXT,
-                    "Hi, I've made a scratch project using MerakiLearn. You can view it here or remix it to create your own.\n\n$shareUrl"
-                )
-                context.startActivity(Intent.createChooser(i, "Share File"))
-            }
-        }
-    }
-
-    private fun uploadObjectToS3(
-        file: File, bucket: String,
-        accessKey: String,
-        secretAccessKey: String,
-        sessionToken: String,
-        key: String,
-        projectId: String,
-        shareUrl: String
-    ) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val region = com.amazonaws.regions.Region.getRegion(Regions.AP_SOUTH_1)
-                val credentials = BasicSessionCredentials(accessKey, secretAccessKey, sessionToken)
-                val s3Client = AmazonS3Client(credentials)
-                s3Client.setRegion(region)
-                val metadata = ObjectMetadata()
-                metadata.contentType = "application/octet-stream"
-                metadata.contentLength = file.length()
-                val putObjectRequest = PutObjectRequest(bucket, key, file)
-                putObjectRequest.metadata = metadata
-                s3Client.putObject(putObjectRequest)
-                repository.updateSuccessS3Upload(projectId, ProjectNameAndUrl(file.name, shareUrl))
-            } catch (e: Exception) {
-                Timber.tag("S3 CLIENT ERROR").e(e, "UPLOAD EXCEPTION: ")
-            }
-        }
-
-    }
-
 }
 
 sealed class PlaygroundViewEvents : ViewEvents {
     object OpenTypingApp : PlaygroundViewEvents()
     object OpenPythonPlayground : PlaygroundViewEvents()
     class OpenPythonPlaygroundWithFile(val file: File) : PlaygroundViewEvents()
-    object OpenScratch : PlaygroundViewEvents()
     class OpenWebIDE(val project : String) : PlaygroundViewEvents()
     object OpenDialogToCreateWebProject : PlaygroundViewEvents()
-    class OpenScratchWithFile(val file: File) : PlaygroundViewEvents()
-    object OpenArduinoBlockly : PlaygroundViewEvents()
 }
 
 sealed class PlaygroundActions : ViewModelAction {
@@ -276,8 +177,6 @@ sealed class PlaygroundActions : ViewModelAction {
     object RefreshLayout : PlaygroundActions()
     class DeleteFile(val file: File) : PlaygroundActions()
     class DeleteWebFile(val project: String) : PlaygroundActions()
-
-    class ShareAsUrl(val file: File, val context: Context) : PlaygroundActions()
 }
 
 data class PlaygroundViewState(

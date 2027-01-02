@@ -30,6 +30,7 @@ import org.merakilearn.core.extentions.toast
 import org.navgurukul.commonui.platform.BaseFragment
 import org.navgurukul.playground.R
 import org.navgurukul.playground.custom.addTextAtCursorPosition
+import org.navgurukul.playground.explain.PythonErrorExplainer
 
 class PythonEditorFragment : BaseFragment() {
 
@@ -98,6 +99,8 @@ class PythonEditorFragment : BaseFragment() {
                     sheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
                 }
             }
+
+            showExplanation(it.explanation)
 
         }
 
@@ -430,6 +433,77 @@ class PythonEditorFragment : BaseFragment() {
 
             // If we return false on ACTION_DOWN, we won't be given the ACTION_UP.
             true
+        }
+    }
+
+    private var shownExplanation: PythonErrorExplainer.Explanation? = null
+
+    /** The plain-words card under a Python error. Hidden when there is no error. */
+    private fun showExplanation(explanation: PythonErrorExplainer.Explanation?) {
+        val root = view ?: return
+        val card = root.findViewById<View>(R.id.explainCard) ?: return
+        if (explanation == shownExplanation && card.isVisible == (explanation != null)) return
+        shownExplanation = explanation
+        card.isVisible = explanation != null
+        if (explanation == null) return
+        // The card makes the sheet taller. If the sheet is still sliding up it would stop at its old
+        // height and cut the card off, so open it again once the new height is known.
+        bottomSheet.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+                v.removeOnLayoutChangeListener(this)
+                v.post {
+                    if (view != null && shownExplanation != null && sheetBehavior.state != BottomSheetBehavior.STATE_HIDDEN) {
+                        sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+                    }
+                }
+            }
+        })
+
+        // The fixed words come with the explanation, so the whole card is in the learner's reading language.
+        val labels = explanation.labels
+        root.findViewById<TextView>(R.id.tvExplainLabel).text =
+            if (labels.line != null) labels.heading + " · " + labels.line else labels.heading
+        root.findViewById<TextView>(R.id.tvExplainFixLabel).text = labels.fix
+        root.findViewById<TextView>(R.id.tvExplainWrongLabel).text = labels.wrong
+        root.findViewById<TextView>(R.id.tvExplainRightLabel).text = labels.right
+        root.findViewById<TextView>(R.id.tvExplainTitle).text = explanation.title
+        root.findViewById<TextView>(R.id.tvExplainWhat).text = explanation.what
+        root.findViewById<TextView>(R.id.tvExplainFix).text = explanation.fix
+
+        val picture = root.findViewById<LinearLayout>(R.id.explainPicture)
+        picture.removeAllViews()
+        root.findViewById<View>(R.id.explainPictureScroll).isVisible = explanation.picture.isNotEmpty()
+        val density = resources.displayMetrics.density
+        explanation.picture.forEach { chip ->
+            val tv = TextView(requireContext())
+            tv.text = chip.text
+            tv.typeface = android.graphics.Typeface.MONOSPACE
+            tv.textSize = 15f
+            tv.setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
+            when (chip.kind) {
+                PythonErrorExplainer.ChipKind.BAD -> {
+                    tv.setBackgroundResource(R.drawable.bg_explain_chip_bad)
+                    tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.explain_bad))
+                }
+                PythonErrorExplainer.ChipKind.MISSING -> {
+                    tv.setBackgroundResource(R.drawable.bg_explain_chip_missing)
+                    tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.explain_good))
+                }
+                PythonErrorExplainer.ChipKind.NORMAL -> {
+                    tv.setBackgroundResource(R.drawable.bg_explain_chip)
+                    tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.explain_text))
+                }
+            }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.marginEnd = (6 * density).toInt()
+            picture.addView(tv, lp)
+        }
+
+        val hasExamples = explanation.wrong != null && explanation.right != null
+        root.findViewById<View>(R.id.explainExamples).isVisible = hasExamples
+        if (hasExamples) {
+            root.findViewById<TextView>(R.id.tvExplainWrong).text = explanation.wrong
+            root.findViewById<TextView>(R.id.tvExplainRight).text = explanation.right
         }
     }
 

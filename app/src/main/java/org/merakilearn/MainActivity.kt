@@ -23,7 +23,6 @@ import com.bumptech.glide.load.resource.bitmap.CircleCrop
 import com.bumptech.glide.request.RequestOptions
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.ktx.analytics
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.google.firebase.ktx.Firebase
 import kotlinx.android.parcel.Parcelize
 import org.koin.android.ext.android.inject
@@ -93,9 +92,6 @@ class MainActivity : AppCompatActivity(), ToolbarConfigurable {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applyEdgeToEdgeInsets()
-
-        val userId = userRepo.getCurrentUser()?.email
-        FirebaseCrashlytics.getInstance().setUserId(userId!!)
 
         firebaseAnalytics= Firebase.analytics
         val navHostFragment =
@@ -200,8 +196,6 @@ class MainActivity : AppCompatActivity(), ToolbarConfigurable {
         val requestOptions = RequestOptions()
             .centerCrop()
             .transform(CircleCrop())
-
-        firebaseAnalytics.setUserId(currentUser.id)
 
         val thumbnail = Glide.with(this)
             .load(org.navgurukul.commonui.R.drawable.illus_default_avatar)
