@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -103,6 +104,25 @@ class MemberSync private constructor(private val context: Context, private val e
         if (online()) run(course) else _state.value = SyncState.FAILED
     }
 
+    /**
+     * Deletes the account on the website and then on this phone. The phone's copy goes only once the website
+     * has said it is done, so a failed try loses nothing. Not stopped half way if the screen goes away.
+     */
+    suspend fun deleteAccount(): DeleteResult = withContext(NonCancellable + Dispatchers.IO) {
+        // In turn with the other requests: work still being sent must not arrive after the account is gone.
+        oneAtATime.withLock {
+            val result = TrackerApi.of(context, email).deleteAccount()
+            if (result == DeleteResult.DONE) {
+                SyncWorker.cancel(context)
+                store.forget(progress)
+                _data.value = MemberData()
+                _state.value = SyncState.WAITING
+                forget(email)
+            }
+            result
+        }
+    }
+
     /** One request: sends what waits, if anything, and takes in the website's answer. */
     private suspend fun run(course: Course, onlyIfWaiting: Boolean = false): SyncState = oneAtATime.withLock {
         withContext(Dispatchers.IO) {
@@ -134,6 +154,8 @@ class MemberSync private constructor(private val context: Context, private val e
         fun of(context: Context, email: String): MemberSync = synchronized(all) {
             all.getOrPut(MemberStore.accountKey(email)) { MemberSync(context.applicationContext, email) }
         }
+
+        private fun forget(email: String) = synchronized(all) { all.remove(MemberStore.accountKey(email)) }
     }
 }
 
@@ -152,6 +174,10 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         private const val NAME = "neugo_member_sync"
+
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(NAME)
+        }
 
         /** [soon] replaces a longer wait. There is never more than one waiting, and it sends everything. */
         fun schedule(context: Context, soon: Boolean) {
