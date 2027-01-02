@@ -95,11 +95,18 @@ class ContentPackTest {
     }
 
     @Test
-    fun `the Google Sheets assessment is in Marathi`() {
-        val blocks = chapters(CourseLang.MARATHI).flatMap { it.pages }.first { it.id == "google-sheets-assessment" }.blocks
+    fun `long guides and the Google Sheets assessment are in the reader's language`() {
+        fun blocks(lang: CourseLang, id: String) = chapters(lang).flatMap { it.pages }.first { it.id == id }.blocks
         fun marathi(text: String) = text.any { it in '\u0900'..'\u097F' }
-        assertEquals(emptyList<String>(), blocks.filter { it.t != "table" }.mapNotNull { it.v }.filterNot(::marathi))
-        assertEquals(emptyList<String>(), blocks.flatMap { it.head }.filterNot(::marathi))
+        listOf("google-sheets-assessment", "induction-phase-0-macbook-exploration-guide", "google-docs-learning-resource-guide").forEach { id ->
+            val blocks = blocks(CourseLang.MARATHI, id)
+            // Names such as "Google Chrome" stay in English, whole sentences do not.
+            assertEquals(id, emptyList<String>(), blocks.mapNotNull { it.v }.filter { !marathi(it) && it.split(" ").size > 7 })
+            assertEquals(id, emptyList<String>(), blocks.flatMap { it.head }.filterNot(::marathi))
+        }
+        val english = blocks(CourseLang.ENGLISH, "google-sheets-assessment")
+        val hinglish = Regex("\\b(hai|hain|mein|karein|banayein|aur)\\b")
+        assertEquals(emptyList<String>(), (english.mapNotNull { it.v } + english.flatMap { it.cols.flatten() }).filter(hinglish::containsMatchIn))
     }
 
     @Test
