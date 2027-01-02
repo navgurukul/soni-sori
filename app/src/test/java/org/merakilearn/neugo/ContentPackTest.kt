@@ -84,6 +84,17 @@ class ContentPackTest {
     }
 
     @Test
+    fun `chapter names follow the language, and app names stay as they are`() {
+        fun name(lang: CourseLang, id: String) = chapters(lang).first { it.id == id }.name
+        assertEquals("NeuGo में आपका स्वागत है", name(CourseLang.HINDI, "welcome"))
+        assertEquals("NeuGo mein aapka swagat hai", name(CourseLang.HINGLISH, "welcome"))
+        assertEquals("Google Docs", name(CourseLang.HINDI, "google-docs"))
+        val heads = chapters(CourseLang.HINDI).flatMap { it.pages }.first { it.id == "google-sheets-assessment" }
+            .blocks.flatMap { it.head }
+        assertTrue(heads.isNotEmpty() && heads.none { it == "Column" || it == "No." })
+    }
+
+    @Test
     fun `a member's chapters are found in whichever course they are`() {
         val member = pack.memberCourse!!
         assertEquals(Level.entries.flatMap { it.chapterIds }, member.chapters.map { it.id })
