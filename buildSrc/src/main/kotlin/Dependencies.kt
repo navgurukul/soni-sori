@@ -209,8 +209,8 @@ object BuildConfigVersions {
     const val compileSdkVersion = 36
     const val minSdkVersion = 24
     const val targetSdkVersion = 36
-    const val versionCode = 119
-    const val versionName = "1.6.14"
+    const val versionCode = 120
+    const val versionName = "1.6.15"
     const val applicationId = "org.merakilearn"
 
     const val  vumeterlibraryVersion = "1.0.17"

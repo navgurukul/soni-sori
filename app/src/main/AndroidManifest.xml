@@ -22,6 +22,8 @@
     <queries>
         <package android:name="org.navgurukul.grammarpower" />
         <package android:name="org.navgurukul.wordpower" />
+        <package android:name="org.navgurukul.aptitude" />
+        <package android:name="org.navgurukul.ccc" />
         <package android:name="org.navgurukul.ellatutor" />
     </queries>
 
